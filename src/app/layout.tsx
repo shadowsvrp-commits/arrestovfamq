@@ -3,7 +3,7 @@ import { Cinzel, Manrope, Oswald } from 'next/font/google';
 import { headers } from 'next/headers';
 import { Shell } from '@/components/Shell';
 import { getCurrentUser, getSavedAccounts } from '@/lib/auth';
-import { LAUNCHER_UA } from '@/lib/config';
+import { LAUNCHER_UA, launcherNeedsReinstall } from '@/lib/config';
 import { getStats } from '@/lib/queries';
 import { getLauncherUrl } from '@/lib/settings';
 import { levelInfo } from '@/lib/xp';
@@ -33,12 +33,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser();
   const level = user ? levelInfo((await getStats(user.id)).xp).level : null;
   const saved = user ? await getSavedAccounts() : [];
-  const inLauncher = ((await headers()).get('user-agent') ?? '').includes(LAUNCHER_UA);
-  const launcherUrl = inLauncher ? '' : await getLauncherUrl();
+  const ua = (await headers()).get('user-agent') ?? '';
+  const inLauncher = ua.includes(LAUNCHER_UA);
+  const oldLauncher = inLauncher && launcherNeedsReinstall(ua);
+  const launcherUrl = !inLauncher || oldLauncher ? await getLauncherUrl() : '';
   return (
     <html lang="ru" className={`${oswald.variable} ${manrope.variable} ${cinzel.variable}`} data-launcher={inLauncher || undefined}>
       <body>
-        <Shell user={user} level={level} saved={saved} launcherUrl={launcherUrl} inLauncher={inLauncher}>
+        <Shell user={user} level={level} saved={saved} launcherUrl={launcherUrl} inLauncher={inLauncher} oldLauncher={oldLauncher}>
           {children}
         </Shell>
       </body>

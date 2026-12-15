@@ -1,4 +1,4 @@
-import { LogIn, MonitorDown, ShieldCheck } from 'lucide-react';
+import { Download, LogIn, MonitorDown, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import type { CurrentUser, SavedAccount } from '@/lib/auth';
 import { DISCORD_URL } from '@/lib/config';
@@ -17,10 +17,12 @@ type Props = {
   /** Ссылка на установщик лаунчера из админки; пустая — кнопки нет. */
   launcherUrl: string;
   inLauncher: boolean;
+  /** Открыт в лаунчере 1.0.x: он сам не обновится, просим один раз скачать новый. */
+  oldLauncher?: boolean;
   children: React.ReactNode;
 };
 
-export function Shell({ user, level, saved, launcherUrl, inLauncher, children }: Props) {
+export function Shell({ user, level, saved, launcherUrl, inLauncher, oldLauncher = false, children }: Props) {
   const isStaff = !!user && user.staffLevel >= 1;
   return (
     <div className="app">
@@ -76,6 +78,18 @@ export function Shell({ user, level, saved, launcherUrl, inLauncher, children }:
       {isStaff && <AdminHotkey />}
 
       <main className="main" id="main">
+        {oldLauncher && launcherUrl && (
+          <div className="notice launcher-upd" role="status">
+            <MonitorDown size={20} aria-hidden="true" />
+            <span>
+              Вышел новый лаунчер — теперь он <b>обновляется сам</b>. Скачайте установщик один раз и поставьте поверх старого:
+              вход и аккаунты сохранятся.
+            </span>
+            <a href={launcherUrl} target="_blank" rel="noopener noreferrer" className="btn btn--accent btn--sm">
+              <Download size={18} /> Скачать
+            </a>
+          </div>
+        )}
         {children}
       </main>
       <footer className="footer">Неофициальный сайт семьи. Не связан с Majestic RP и Rockstar Games.</footer>

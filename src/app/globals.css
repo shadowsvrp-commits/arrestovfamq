@@ -1211,6 +1211,10 @@ button.ulink { border: 0; background: none; padding: 0; display: inline-flex; al
 .notice svg { flex: none; margin-top: 1px; color: var(--accent); }
 .notice--warn { border-color: color-mix(in srgb, #ffb547 55%, var(--line-2)); background: color-mix(in srgb, #ffb547 7%, var(--panel)); }
 .notice--warn svg { color: #ffb547; }
+.launcher-upd { align-items: center; flex-wrap: wrap; }
+.launcher-upd > span { flex: 1 1 260px; }
+.launcher-upd .btn { flex: none; margin-left: auto; }
+.launcher-upd .btn svg { color: currentColor; margin-top: 0; }
 .page--narrow { max-width: 640px; width: 100%; margin-inline: auto; }
 .form-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 640px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
