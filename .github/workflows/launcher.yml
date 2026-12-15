@@ -1,13 +1,23 @@
 # Сборка лаунчера для Windows на GitHub.
-# Запуск: вкладка Actions → «Лаунчер для Windows» → Run workflow,
-# или тег вида launcher-v1.0.0 — тогда установщик попадёт в Releases и будет доступен по ссылке
+# Запускается сам, когда в main меняется папка launcher/, а также вручную:
+# вкладка Actions → «Лаунчер для Windows» → Run workflow (или тег вида launcher-v1.0.0).
+# Установщик попадает в Releases под тегом launcher-v<версия из launcher/package.json>
+# и доступен по постоянной ссылке
 # https://github.com/<владелец>/<репозиторий>/releases/latest/download/Arrestov-Setup.exe
-# Адрес сайта для лаунчера: Settings → Secrets and variables → Actions → Variables → SITE_URL.
+# Адрес сайта берётся из launcher/config.json; переменная SITE_URL
+# (Settings → Secrets and variables → Actions → Variables) его заменяет.
 name: Лаунчер для Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Выложить установщик в Releases
+        type: boolean
+        default: true
   push:
+    branches: [main]
+    paths: ['launcher/**', '.github/workflows/launcher.yml']
     tags: ['launcher-v*']
 
 permissions:
@@ -38,8 +48,14 @@ jobs:
         with:
           name: Arrestov-Setup
           path: launcher/dist/Arrestov-Setup.exe
+      - name: Версия
+        id: ver
+        shell: pwsh
+        run: '"tag=launcher-v$((Get-Content package.json -Raw | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT'
       - name: Выложить в Releases
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'push' || inputs.release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.ver.outputs.tag }}
+          name: Лаунчер Arrestov ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.ver.outputs.tag }}
           files: launcher/dist/Arrestov-Setup.exe
