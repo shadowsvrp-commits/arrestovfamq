@@ -165,7 +165,7 @@ export function ArrestComposer({ nextCaseNo }: { nextCaseNo: string }) {
                 </button>
               </div>
               <div className="shot-slot__caption" aria-live="polite">
-                <span className="stamp">ЗАДЕРЖАН</span>
+                <span className="shot-stamp">ЗАДЕРЖАН</span>
                 <p className="shot-slot__who">{name || 'Кого задержали?'}</p>
                 {how && <p className="shot-slot__how">{how}</p>}
                 <p className="shot-slot__meta">

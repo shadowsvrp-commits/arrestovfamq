@@ -325,3 +325,45 @@ export async function getBlacklistCounts(): Promise<Record<string, number>> {
   const rows = await db()<{ server: string; n: number }[]>`select server, count(*)::int as n from blacklist group by server`;
   return Object.fromEntries(rows.map((r) => [r.server, r.n]));
 }
+
+// ───────── Реестр документов ─────────
+
+export type RegistryDoc = {
+  code: string;
+  title: string;
+  tpl: string;
+  style: string;
+  data: unknown;
+  signature: string | null;
+  authorId: number | null;
+  authorNick: string | null;
+  created: string;
+  revoked: string | null;
+};
+
+export async function getDocument(code: string): Promise<RegistryDoc | null> {
+  const [r] = await db()<{
+    code: string; title: string; tpl: string; style: string; data: unknown; signature: string | null;
+    author_id: number | null; nick: string | null; created_at: Date; revoked_at: Date | null;
+  }[]>`
+    select d.code, d.title, d.tpl, d.style, d.data, d.signature, d.author_id, u.nick, d.created_at, d.revoked_at
+    from documents d left join users u on u.id = d.author_id
+    where d.code = ${code}`;
+  if (!r) return null;
+  return {
+    code: r.code, title: r.title, tpl: r.tpl, style: r.style, data: r.data, signature: r.signature,
+    authorId: r.author_id === null ? null : Number(r.author_id), authorNick: r.nick,
+    created: fmtDayTime(r.created_at), revoked: r.revoked_at ? fmtDayTime(r.revoked_at) : null,
+  };
+}
+
+export type MyDoc = { code: string; title: string; created: string; revoked: boolean; data: unknown; signature: string | null };
+
+export async function getMyDocuments(userId: number): Promise<MyDoc[]> {
+  const rows = await db()<{ code: string; title: string; created_at: Date; revoked_at: Date | null; data: unknown; signature: string | null }[]>`
+    select code, title, created_at, revoked_at, data, signature
+    from documents where author_id = ${userId}
+    order by created_at desc
+    limit 30`;
+  return rows.map((r) => ({ code: r.code, title: r.title, created: fmtDayTime(r.created_at), revoked: !!r.revoked_at, data: r.data, signature: r.signature }));
+}
