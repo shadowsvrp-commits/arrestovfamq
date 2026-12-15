@@ -1,16 +1,25 @@
-import { LogIn, ShieldCheck } from 'lucide-react';
+import { LogIn, MonitorDown, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import type { CurrentUser } from '@/lib/auth';
+import type { CurrentUser, SavedAccount } from '@/lib/auth';
 import { DISCORD_URL } from '@/lib/config';
 import { AccountMenu } from './AccountMenu';
 import { AdminHotkey } from './AdminHotkey';
+import { Cta } from './Cta';
 import { DiscordIcon } from './BrandIcons';
 import { Brand } from './Logo';
 import { NavLinks } from './NavLinks';
 
-type Props = { user: CurrentUser | null; level: number | null; children: React.ReactNode };
+type Props = {
+  user: CurrentUser | null;
+  level: number | null;
+  saved: SavedAccount[];
+  /** Ссылка на установщик лаунчера из админки; пустая — кнопки нет. */
+  launcherUrl: string;
+  inLauncher: boolean;
+  children: React.ReactNode;
+};
 
-export function Shell({ user, level, children }: Props) {
+export function Shell({ user, level, saved, launcherUrl, inLauncher, children }: Props) {
   const isAdmin = user?.role === 'admin';
   return (
     <div className="app">
@@ -30,7 +39,7 @@ export function Shell({ user, level, children }: Props) {
               </Link>
             )}
             {user ? (
-              <AccountMenu variant="compact" nick={user.nick} role={user.role} level={level} />
+              <AccountMenu key={user.id} variant="compact" nick={user.nick} role={user.role} level={level} saved={saved} />
             ) : (
               <Link href="/login" className="btn btn--accent btn--sm">
                 <LogIn size={18} /> Войти
@@ -48,16 +57,13 @@ export function Shell({ user, level, children }: Props) {
         </Link>
         {user && <NavLinks variant="side" />}
         <div className="side-bottom">
-          {isAdmin && (
-            <Link href="/admin" className="btn btn--accent btn--block admin-mobile">
-              <ShieldCheck size={18} /> Админка
-            </Link>
+          {isAdmin && <Cta href="/admin" className="admin-mobile" icon={<ShieldCheck size={20} />} title="Админка" sub="только для Admin" />}
+          <Cta href={DISCORD_URL} external tone="discord" icon={<DiscordIcon />} title="Discord" sub="семьи" />
+          {launcherUrl && !inLauncher && (
+            <Cta href={launcherUrl} external tone="dark" icon={<MonitorDown size={20} />} title="Лаунчер" sub="скачать для Windows" />
           )}
-          <a className="btn btn--discord btn--block" href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
-            <DiscordIcon /> Discord
-          </a>
           {user ? (
-            <AccountMenu variant="card" nick={user.nick} role={user.role} level={level} />
+            <AccountMenu key={user.id} variant="card" nick={user.nick} role={user.role} level={level} saved={saved} />
           ) : (
             <Link href="/login" className="btn btn--accent btn--block">
               <LogIn size={18} /> Войти

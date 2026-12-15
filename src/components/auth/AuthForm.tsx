@@ -1,11 +1,13 @@
 'use client';
 
-import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, LogIn, UserPlus, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { login, register } from '@/app/actions/auth';
 import { LogoMark } from '@/components/Logo';
 
-export function AuthForm({ next }: { next: string }) {
+/** addingTo — ник текущего аккаунта, если человек добавляет ещё один аккаунт на устройство. */
+export function AuthForm({ next, addingTo }: { next: string; addingTo: string | null }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [loginState, loginAction, loginPending] = useActionState(login, undefined);
   const [regState, regAction, regPending] = useActionState(register, undefined);
@@ -16,10 +18,20 @@ export function AuthForm({ next }: { next: string }) {
   const pending = isLogin ? loginPending : regPending;
 
   return (
-    <div className="panel panel--pad auth">
+    <div className="panel panel--pad">
       <form action={isLogin ? loginAction : regAction} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="auth__logo"><LogoMark size={64} /></div>
-        <h1 className="h-page" style={{ textAlign: 'center' }}>{isLogin ? 'Вход' : 'Регистрация'}</h1>
+        <h1 className="h-page" style={{ textAlign: 'center' }}>
+          {addingTo ? 'Ещё аккаунт' : isLogin ? 'Вход' : 'Регистрация'}
+        </h1>
+        {addingTo && (
+          <p className="auth-note">
+            <Users size={18} style={{ flex: 'none', marginTop: 1 }} aria-hidden="true" />
+            <span>
+              {addingTo} останется на этом устройстве — между аккаунтами можно переключаться в меню без пароля.
+            </span>
+          </p>
+        )}
         <div className="tabs-auth" role="group" aria-label="Режим">
           <button type="button" aria-pressed={isLogin} onClick={() => setMode('login')}>Вход</button>
           <button type="button" aria-pressed={!isLogin} onClick={() => setMode('register')}>Регистрация</button>
@@ -63,6 +75,11 @@ export function AuthForm({ next }: { next: string }) {
           {isLogin ? <LogIn size={18} /> : <UserPlus size={18} />}
           {pending ? 'Секунду…' : isLogin ? 'Войти' : 'Создать аккаунт'}
         </button>
+        {addingTo && (
+          <Link href="/" className="btn btn--ghost btn--block">
+            <ArrowLeft size={18} /> Назад к {addingTo}
+          </Link>
+        )}
       </form>
     </div>
   );

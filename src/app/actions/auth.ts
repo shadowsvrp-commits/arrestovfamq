@@ -2,7 +2,15 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createSession, destroySession, getCurrentUser } from '@/lib/auth';
+import {
+  createSession,
+  destroyAllOnDevice,
+  destroySession,
+  forgetSaved,
+  getCurrentUser,
+  renewSession,
+  switchToSaved,
+} from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { clear, hit, minutesText, retryAfter, sweep } from '@/lib/rate-limit';
@@ -75,10 +83,38 @@ export async function register(_prev: FormState, form: FormData): Promise<FormSt
   redirect('/');
 }
 
+/** Выйти из текущего аккаунта. Если на устройстве сохранены другие — включится следующий. */
 export async function logout(): Promise<void> {
   await destroySession();
   revalidatePath('/', 'layout');
   redirect('/');
+}
+
+/** Выйти из всех аккаунтов на этом устройстве (например, если компьютер чужой). */
+export async function logoutAll(): Promise<void> {
+  await destroyAllOnDevice();
+  revalidatePath('/', 'layout');
+  redirect('/');
+}
+
+function userIdFrom(form: FormData): number | null {
+  const id = Number(form.get('userId'));
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/** Переключиться на аккаунт, сохранённый на этом устройстве. Пароль не нужен: сессия уже есть. */
+export async function switchAccount(form: FormData): Promise<void> {
+  const id = userIdFrom(form);
+  const ok = id !== null && (await switchToSaved(id));
+  revalidatePath('/', 'layout');
+  redirect(ok ? safeNext(form.get('next')) : '/login');
+}
+
+/** Убрать аккаунт из сохранённых на этом устройстве. */
+export async function forgetAccount(form: FormData): Promise<void> {
+  const id = userIdFrom(form);
+  if (id !== null) await forgetSaved(id);
+  revalidatePath('/', 'layout');
 }
 
 export async function changePassword(_prev: FormState, form: FormData): Promise<FormState> {
@@ -102,7 +138,7 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   await db()`update users set password_hash = ${hash} where id = ${me.id}`;
   // Выходим на всех устройствах и сразу создаём новую сессию здесь.
   await db()`delete from sessions where user_id = ${me.id}`;
-  await createSession(me.id);
+  await renewSession(me.id);
   await clear(bucket);
   return { ok: 'Пароль изменён. Остальные устройства вышли из аккаунта.' };
 }

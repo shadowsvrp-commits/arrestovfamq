@@ -1,12 +1,33 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AuthForm } from '@/components/auth/AuthForm';
-import { getCurrentUser } from '@/lib/auth';
+import { SavedAccounts } from '@/components/SavedAccounts';
+import { getCurrentUser, getSavedAccounts } from '@/lib/auth';
 
 export const metadata: Metadata = { title: 'Вход' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  if (await getCurrentUser()) redirect('/');
-  const { next } = await searchParams;
-  return <AuthForm next={typeof next === 'string' ? next : '/'} />;
+type Search = Promise<{ next?: string; add?: string }>;
+
+export default async function LoginPage({ searchParams }: { searchParams: Search }) {
+  const { next, add } = await searchParams;
+  const me = await getCurrentUser();
+  const adding = add === '1' && !!me;
+  if (me && !adding) redirect('/');
+  const goTo = typeof next === 'string' ? next : '/';
+  const saved = me ? [] : await getSavedAccounts();
+
+  return (
+    <div className="auth auth-stack">
+      {saved.length > 0 && (
+        <section className="panel panel--pad" aria-labelledby="saved-title" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div>
+            <h2 id="saved-title" className="h-card">Сохранённые аккаунты</h2>
+            <p className="small muted" style={{ marginTop: 4 }}>На этом устройстве — вход без пароля.</p>
+          </div>
+          <SavedAccounts accounts={saved} next={goTo} />
+        </section>
+      )}
+      <AuthForm next={goTo} addingTo={adding ? me!.nick : null} />
+    </div>
+  );
 }

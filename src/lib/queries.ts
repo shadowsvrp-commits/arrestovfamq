@@ -39,10 +39,11 @@ export async function getCurrentEvent(viewerId: number | null): Promise<EventInf
 
 export async function getArrests(limit: number, viewerId: number | null) {
   const rows = await db()<{
-    id: number; server: string; static_id: string; image_path: string; created_at: Date;
+    id: number; server: string; static_id: string; suspect_name: string | null; reason: string | null;
+    image_path: string; created_at: Date;
     officer_nick: string | null; officer_role: string | null; respects: number; mine: boolean;
   }[]>`
-    select a.id, a.server, a.static_id, a.image_path, a.created_at,
+    select a.id, a.server, a.static_id, a.suspect_name, a.reason, a.image_path, a.created_at,
            u.nick as officer_nick, u.role as officer_role,
            (select count(*)::int from arrest_respects r where r.arrest_id = a.id) as respects,
            exists (select 1 from arrest_respects r where r.arrest_id = a.id and r.user_id = ${viewerId ?? 0}) as mine
@@ -56,6 +57,8 @@ export async function getArrests(limit: number, viewerId: number | null) {
     caseNo: caseNo(r.id),
     server: r.server,
     staticId: r.static_id,
+    suspect: r.suspect_name,
+    reason: r.reason,
     imageUrl: imageUrl(r.image_path),
     at: r.created_at.toISOString(),
     timeLabel: fmtDayTime(r.created_at),

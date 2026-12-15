@@ -9,6 +9,7 @@ import { isSameOrigin } from '@/lib/request';
 import { canArrest } from '@/lib/roles';
 import { isServer } from '@/lib/servers';
 import { putImage, removeImage } from '@/lib/storage';
+import { cleanLine } from '@/lib/text';
 
 export const runtime = 'nodejs';
 
@@ -36,7 +37,13 @@ export async function POST(req: Request) {
   const server = form.get('server');
   const staticId = String(form.get('static') ?? '').trim();
   const file = form.get('shot');
+  const suspect = cleanLine(form.get('suspect'), 40);
+  const reason = cleanLine(form.get('reason'), 200);
 
+  if (suspect.length < 2) return fail('Укажите, кого задержали');
+  if (suspect.length > 40) return fail('Имя — максимум 40 символов');
+  if (reason.length < 2) return fail('Напишите, как и за что');
+  if (reason.length > 200) return fail('Как и за что — максимум 200 символов');
   if (!isServer(server)) return fail('Выберите сервер');
   if (!/^\d{1,7}$/.test(staticId)) return fail('Статик — от 1 до 7 цифр');
   if (!(file instanceof File) || file.size === 0) return fail('Прикрепите скрин');
@@ -68,8 +75,8 @@ export async function POST(req: Request) {
   let id: number;
   try {
     const [row] = await db()<{ id: number }[]>`
-      insert into arrests (server, static_id, image_path, officer_id)
-      values (${server}, ${staticId}, ${name}, ${me.id})
+      insert into arrests (server, static_id, suspect_name, reason, image_path, officer_id)
+      values (${server}, ${staticId}, ${suspect}, ${reason}, ${name}, ${me.id})
       returning id`;
     id = row!.id;
   } catch {

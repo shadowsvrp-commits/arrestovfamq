@@ -1,15 +1,18 @@
 'use client';
 
-import { Eye, EyeOff, KeyRound, LogOut, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogOut, UserPlus, Users, X } from 'lucide-react';
+import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { changePassword, logout } from '@/app/actions/auth';
+import { changePassword, logout, logoutAll } from '@/app/actions/auth';
+import type { SavedAccount } from '@/lib/auth';
 import type { Role } from '@/lib/roles';
 import { Avatar } from './Avatar';
 import { RolePill } from './RolePill';
+import { SavedAccounts } from './SavedAccounts';
 
-type Props = { nick: string; role: Role; level: number | null; variant: 'card' | 'compact' };
+type Props = { nick: string; role: Role; level: number | null; saved: SavedAccount[]; variant: 'card' | 'compact' };
 
-export function AccountMenu({ nick, role, level, variant }: Props) {
+export function AccountMenu({ nick, role, level, saved, variant }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'menu' | 'password'>('menu');
   const open = (m: 'menu' | 'password') => {
@@ -32,8 +35,14 @@ export function AccountMenu({ nick, role, level, variant }: Props) {
             </div>
           </div>
           <div className="me-card__actions">
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => open('password')}>
-              <KeyRound size={16} /> Пароль
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => open('menu')}>
+              {saved.length > 0 ? (
+                <span className="count-badge" aria-hidden="true">{saved.length + 1}</span>
+              ) : (
+                <Users size={16} />
+              )}{' '}
+              Аккаунты
+              {saved.length > 0 && <span className="sr-only">: {saved.length + 1} на устройстве</span>}
             </button>
             <form action={logout}>
               <button type="submit" className="btn btn--ghost btn--sm btn--block">
@@ -68,14 +77,28 @@ export function AccountMenu({ nick, role, level, variant }: Props) {
                   </div>
                 </div>
               </div>
+              {saved.length > 0 && (
+                <div className="field">
+                  <span className="field__label">Другие аккаунты на этом устройстве</span>
+                  <SavedAccounts accounts={saved} />
+                </div>
+              )}
+              <Link href="/login?add=1" className="btn btn--ghost btn--block" onClick={() => dialog.current?.close()}>
+                <UserPlus size={18} /> Добавить аккаунт
+              </Link>
               <button type="button" className="btn btn--ghost btn--block" onClick={() => setMode('password')}>
                 <KeyRound size={18} /> Сменить пароль
               </button>
               <form action={logout}>
                 <button type="submit" className="btn btn--danger btn--block">
-                  <LogOut size={18} /> Выйти
+                  <LogOut size={18} /> {saved.length > 0 ? `Выйти из ${nick}` : 'Выйти'}
                 </button>
               </form>
+              {saved.length > 0 && (
+                <form action={logoutAll}>
+                  <button type="submit" className="link-btn">Выйти из всех аккаунтов на этом устройстве</button>
+                </form>
+              )}
             </>
           ) : (
             <PasswordForm onDone={() => dialog.current?.close()} />

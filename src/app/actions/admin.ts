@@ -7,6 +7,7 @@ import { db } from '@/lib/db';
 import { fromMskInput } from '@/lib/format';
 import { hashPassword } from '@/lib/password';
 import { isRole, isTreeRole } from '@/lib/roles';
+import { cleanDownloadUrl } from '@/lib/settings';
 import type { FormState } from './auth';
 
 type Res = { ok: true } | { ok: false; error: string };
@@ -154,4 +155,22 @@ export async function deleteNode(id: number): Promise<Res> {
   revalidatePath('/staff');
   revalidatePath('/admin');
   return { ok: true };
+}
+
+// ───────── Лаунчер ─────────
+
+export async function saveLauncherUrl(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requireAdmin();
+  if (!me) return { error: 'Нет доступа' };
+  const url = cleanDownloadUrl(form.get('url'));
+  if (url === null) return { error: 'Нужна ссылка, которая начинается с https://' };
+  if (url === '') {
+    await db()`delete from settings where key = 'launcher_url'`;
+  } else {
+    await db()`
+      insert into settings (key, value) values ('launcher_url', ${url})
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  revalidatePath('/', 'layout');
+  return { ok: url ? 'Ссылка сохранена — кнопка «Скачать лаунчер» видна всем' : 'Ссылка убрана' };
 }

@@ -27,7 +27,10 @@ export function Brand() {
   return (
     <>
       <LogoMark size={38} />
-      <span className="brand__word">ARRESTOV</span>
+      <span className="brand__text">
+        <span className="brand__word">ARRESTOV</span>
+        <span className="brand__tag">FAMQ</span>
+      </span>
     </>
   );
 }

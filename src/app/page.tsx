@@ -1,4 +1,5 @@
 import { ChevronDown, LogIn } from 'lucide-react';
+import { Cta } from '@/components/Cta';
 import Link from 'next/link';
 import { DiscordIcon } from '@/components/BrandIcons';
 import { ArrestComposer } from '@/components/home/ArrestComposer';
@@ -36,12 +37,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       {!me && (
         <div className="guest-cta">
-          <a className="btn btn--discord" href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
-            <DiscordIcon /> Discord
-          </a>
-          <Link className="btn btn--accent" href="/login">
-            <LogIn size={18} /> Войти
-          </Link>
+          <Cta href="/login" icon={<LogIn size={22} />} title="Войти" sub="в аккаунт семьи" />
+          <Cta href={DISCORD_URL} external tone="discord" icon={<DiscordIcon />} title="Discord" sub="семьи" />
         </div>
       )}
 

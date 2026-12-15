@@ -1,0 +1,45 @@
+# Сборка лаунчера для Windows на GitHub.
+# Запуск: вкладка Actions → «Лаунчер для Windows» → Run workflow,
+# или тег вида launcher-v1.0.0 — тогда установщик попадёт в Releases и будет доступен по ссылке
+# https://github.com/<владелец>/<репозиторий>/releases/latest/download/Arrestov-Setup.exe
+# Адрес сайта для лаунчера: Settings → Secrets and variables → Actions → Variables → SITE_URL.
+name: Лаунчер для Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['launcher-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - name: Зашить адрес сайта
+        if: ${{ vars.SITE_URL != '' }}
+        shell: pwsh
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: '@{ siteUrl = $env:SITE_URL } | ConvertTo-Json | Set-Content -Encoding utf8 config.json'
+      - run: npm ci
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arrestov-Setup
+          path: launcher/dist/Arrestov-Setup.exe
+      - name: Выложить в Releases
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: launcher/dist/Arrestov-Setup.exe

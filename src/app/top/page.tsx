@@ -6,6 +6,9 @@ import { caseNo } from '@/lib/format';
 import { requireMember } from '@/lib/guard';
 import { getCurrentEvent, getLeaderboard, getStats } from '@/lib/queries';
 import { XP, XP_PER_LEVEL, levelInfo } from '@/lib/xp';
+import { Segments } from '@/components/Segments';
+
+const SEG = 5;
 
 export const metadata: Metadata = { title: 'Топ' };
 
@@ -27,7 +30,7 @@ export default async function TopPage() {
 
       <section className="panel idcard" aria-label="Удостоверение" data-role={me.role}>
         <div className="idcard__band">
-          <span>Семья Arrestov · удостоверение</span>
+          <span>Arrestov famq · удостоверение</span>
           <span className="mono">№ {caseNo(me.id)}</span>
         </div>
         <div className="idcard__body">
@@ -48,16 +51,8 @@ export default async function TopPage() {
                 <span className="mono">{stats.xp} XP</span>
                 <span className="muted small">до {lv.level + 1} уровня — {lv.toNext} XP</span>
               </div>
-              <div
-                className="progress"
-                role="progressbar"
-                aria-label="Прогресс уровня"
-                aria-valuemin={0}
-                aria-valuemax={XP_PER_LEVEL}
-                aria-valuenow={lv.inLevel}
-              >
-                <div className="progress__bar" style={{ width: `${lv.pct}%` }} />
-              </div>
+              {/* Одно деление — 5 XP: сбор = 1, арест = 2, видео = 3 */}
+              <Segments value={Math.floor(lv.inLevel / SEG)} total={XP_PER_LEVEL / SEG} label="Прогресс уровня" />
             </div>
             <div className="stats">
               <div className="stat"><b>{stats.arrests}</b><span>Дела</span></div>
@@ -102,6 +97,7 @@ export default async function TopPage() {
               </div>
               <span className="board__xp mono">
                 {r.xp} XP<small>ур. {r.level}</small>
+                <Segments size="sm" value={Math.floor((r.xp % XP_PER_LEVEL) / SEG)} total={XP_PER_LEVEL / SEG} label={`Прогресс уровня ${r.nick}`} />
               </span>
             </li>
           ))}

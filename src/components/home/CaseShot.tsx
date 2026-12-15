@@ -4,7 +4,9 @@ import { Expand, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 /** Скрин дела с увеличением на весь экран. */
-export function CaseShot({ src, caseNo, caption }: { src: string; caseNo: string; caption: string }) {
+type Props = { src: string; caseNo: string; caption: string; eager?: boolean };
+
+export function CaseShot({ src, caseNo, caption, eager = false }: Props) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -16,7 +18,7 @@ export function CaseShot({ src, caseNo, caption }: { src: string; caseNo: string
     <>
       <button type="button" className="case__shot" onClick={() => setOpen(true)} aria-label={`Увеличить скрин дела № ${caseNo}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" loading="lazy" decoding="async" />
+        <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
         <span className="case__no">№ {caseNo}</span>
         <span className="case__zoom" aria-hidden="true"><Expand size={18} /></span>
       </button>

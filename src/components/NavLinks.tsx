@@ -21,8 +21,14 @@ export function NavLinks({ variant }: { variant: 'side' | 'tabs' }) {
         const active = href === '/' ? path === '/' : path.startsWith(href);
         return (
           <Link key={href} href={href} className={tabs ? 'tab' : 'side-link'} aria-current={active ? 'page' : undefined}>
-            <Icon size={tabs ? 22 : 20} strokeWidth={2.2} aria-hidden="true" />
-            {label}
+            {tabs ? (
+              <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <span className="side-link__tile">
+                <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+              </span>
+            )}
+            <span className={tabs ? undefined : 'side-link__label'}>{label}</span>
           </Link>
         );
       })}

@@ -3,10 +3,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AccountsPanel } from '@/components/admin/AccountsPanel';
 import { EventForm } from '@/components/admin/EventForm';
+import { LauncherForm } from '@/components/admin/LauncherForm';
 import { TreeEditor } from '@/components/admin/TreeEditor';
 import { getCurrentUser } from '@/lib/auth';
 import { toMskInput } from '@/lib/format';
 import { getAccounts, getCounts, getCurrentEvent, getFlatTree } from '@/lib/queries';
+import { getLauncherUrl } from '@/lib/settings';
 
 export const metadata: Metadata = { title: 'Админка', robots: { index: false } };
 
@@ -15,7 +17,13 @@ export default async function AdminPage() {
   // Для всех, кроме Admin, страницы как будто нет.
   if (!me || me.role !== 'admin') notFound();
 
-  const [counts, accounts, nodes, event] = await Promise.all([getCounts(), getAccounts(), getFlatTree(), getCurrentEvent(null)]);
+  const [counts, accounts, nodes, event, launcherUrl] = await Promise.all([
+    getCounts(),
+    getAccounts(),
+    getFlatTree(),
+    getCurrentEvent(null),
+    getLauncherUrl(),
+  ]);
   const defaultWhen = toMskInput(event ? event.startsAt : new Date(Date.now() + 86400_000));
 
   const tiles = [
@@ -44,6 +52,7 @@ export default async function AdminPage() {
         <AccountsPanel accounts={accounts} meId={me.id} />
         <TreeEditor nodes={nodes} />
       </div>
+      <LauncherForm url={launcherUrl} />
     </div>
   );
 }

@@ -18,6 +18,8 @@ export type ArrestItem = {
   caseNo: string;
   server: string;
   staticId: string;
+  suspect: string | null; // кого задержали
+  reason: string | null; // как и за что
   imageUrl: string;
   at: string;
   timeLabel: string;
