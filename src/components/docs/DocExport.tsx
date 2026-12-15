@@ -7,14 +7,15 @@ import { docFonts } from '@/lib/doc-fonts';
 import { Paper, type PaperProps } from './Paper';
 
 export type PaperData = Omit<PaperProps, 'uid' | 'holes'>;
-type Job = 'png' | 'copy' | 'print';
+type Job = 'file' | 'copy' | 'print';
 
-/** Ширина листа при выгрузке: как A4 на экране. Картинка выходит вдвое крупнее (1640 px). */
+/** Ширина листа при выгрузке: как A4 на экране. Картинка выходит вдвое крупнее (1640 px).
+ *  Файл — JPG: «бумага» с зерном в PNG весит 5 МБ, в JPG — около 600 КБ. В буфер обмена браузеры берут только PNG. */
 const SHEET_WIDTH = 820;
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'document';
 
-/** Кнопки «Скачать PNG», «Копировать картинку», «Печать / PDF». Лист для выгрузки рисуется отдельно, без подсветки пропусков. */
+/** Кнопки «Скачать картинку», «Копировать картинку», «Печать / PDF». Лист для выгрузки рисуется отдельно, без подсветки пропусков. */
 export function DocExport({ paper, filename }: { paper: PaperData; filename: string }) {
   const [job, setJob] = useState<Job | null>(null);
   const [done, setDone] = useState<Job | null>(null);
@@ -38,11 +39,12 @@ export function DocExport({ paper, filename }: { paper: PaperData; filename: str
           document.body.classList.remove('printing-doc');
         } else {
           const { domToBlob } = await import('modern-screenshot');
-          const blob = await domToBlob(target, { scale: 2, type: 'image/png', timeout: 15000 });
-          if (job === 'png') {
+          const file = job === 'file';
+          const blob = await domToBlob(target, { scale: 2, type: file ? 'image/jpeg' : 'image/png', quality: 0.92, backgroundColor: '#f8f5ec', timeout: 15000 });
+          if (file) {
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = `${safeName(filename)}.png`;
+            a.download = `${safeName(filename)}.jpg`;
             document.body.append(a);
             a.click();
             a.remove();
@@ -86,8 +88,8 @@ export function DocExport({ paper, filename }: { paper: PaperData; filename: str
   return (
     <>
       <div className="doc-export">
-        <button type="button" className="btn btn--accent" onClick={() => start('png')} disabled={!!job} aria-busy={job === 'png'}>
-          {done === 'png' ? <Check size={18} /> : <Download size={18} />} {job === 'png' ? 'Готовлю…' : 'Скачать PNG'}
+        <button type="button" className="btn btn--accent" onClick={() => start('file')} disabled={!!job} aria-busy={job === 'file'}>
+          {done === 'file' ? <Check size={18} /> : <Download size={18} />} {job === 'file' ? 'Готовлю…' : 'Скачать картинку'}
         </button>
         <button type="button" className="btn btn--outline" onClick={() => start('copy')} disabled={!!job} aria-busy={job === 'copy'}>
           {done === 'copy' ? <Check size={18} /> : <ImageIcon size={18} />} {done === 'copy' ? 'Скопировано' : 'Копировать картинку'}
