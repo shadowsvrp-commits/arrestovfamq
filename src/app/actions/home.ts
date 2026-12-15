@@ -1,15 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { memberOrNull, staffWith } from '@/lib/guard';
 import { EVENT_OPEN_MS } from '@/lib/queries';
 import { removeImage } from '@/lib/storage';
 
 export type Result = { ok: true } | { ok: false; error: string };
 
 export async function toggleAttend(eventId: number): Promise<Result> {
-  const me = await getCurrentUser();
+  const me = await memberOrNull();
   if (!me) return { ok: false, error: 'Войдите в аккаунт' };
   const [ev] = await db()<{ id: number; starts_at: Date }[]>`
     select id, starts_at from events where id = ${eventId} and id = (select max(id) from events)`;
@@ -26,7 +26,7 @@ export async function toggleAttend(eventId: number): Promise<Result> {
 }
 
 export async function toggleRespect(arrestId: number): Promise<Result> {
-  const me = await getCurrentUser();
+  const me = await memberOrNull();
   if (!me) return { ok: false, error: 'Войдите в аккаунт' };
   if (!Number.isSafeInteger(arrestId)) return { ok: false, error: 'Нет такого дела' };
   const [live] = await db()`select 1 from arrests where id = ${arrestId} and deleted_at is null`;
@@ -41,8 +41,8 @@ export async function toggleRespect(arrestId: number): Promise<Result> {
 }
 
 export async function deleteArrest(arrestId: number): Promise<Result> {
-  const me = await getCurrentUser();
-  if (!me || me.role !== 'admin') return { ok: false, error: 'Удалять может только Admin' };
+  const me = await staffWith('deleteContent');
+  if (!me) return { ok: false, error: 'Удалять дела могут Moderator и выше' };
   if (!Number.isSafeInteger(arrestId)) return { ok: false, error: 'Нет такого дела' };
   const [row] = await db()<{ image_path: string }[]>`
     update arrests set deleted_at = now(), deleted_by = ${me.id}

@@ -31,7 +31,7 @@ export function EventCard({ event }: { event: EventInfo | null }) {
             <ul className="chips">
               {event.attendees.map((a) => (
                 <li key={a.id} className="chip">
-                  <Avatar nick={a.nick} role={a.role} />
+                  <Avatar nick={a.nick} role={a.role} src={a.avatar} frame={a.frame} />
                   {a.nick}
                 </li>
               ))}

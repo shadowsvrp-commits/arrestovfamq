@@ -1,5 +1,6 @@
 import { BadgeCheck, Clapperboard, Files, Flag, Lock } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Avatar } from '@/components/Avatar';
 import { RolePill } from '@/components/RolePill';
 import { caseNo } from '@/lib/format';
@@ -34,8 +35,8 @@ export default async function TopPage() {
           <span className="mono">№ {caseNo(me.id)}</span>
         </div>
         <div className="idcard__body">
-          <div className="idcard__photo" aria-hidden="true">
-            {me.nick.slice(0, 1).toUpperCase()}
+          <div className="idcard__photo" aria-hidden="true" data-frame={me.frame}>
+            {me.avatar ? <img src={me.avatar} alt="" /> : me.nick.slice(0, 1).toUpperCase()}
             <span className="idcard__lvl">{lv.level}<small>LVL</small></span>
           </div>
           <div className="idcard__who">
@@ -87,9 +88,9 @@ export default async function TopPage() {
           {board.map((r, i) => (
             <li key={r.id} className="board__row" data-me={r.id === me.id} data-place={i + 1}>
               <span className="board__place mono">{i + 1}</span>
-              <Avatar nick={r.nick} role={r.role} />
+              <Avatar nick={r.nick} role={r.role} src={r.avatar} frame={r.frame} />
               <div style={{ minWidth: 0 }}>
-                <p className="board__nick">{r.nick}</p>
+                <p className="board__nick"><Link href={`/u/${r.nick}`} prefetch={false}>{r.nick}</Link></p>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 3, flexWrap: 'wrap' }}>
                   <RolePill role={r.role} />
                   <span className="small muted" style={{ fontWeight: 700 }}>дел: {r.arrests}</span>

@@ -1,14 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { memberOrNull } from '@/lib/guard';
 import { hit, retryAfter } from '@/lib/rate-limit';
+import { can } from '@/lib/staff';
 import { parseVideoUrl } from '@/lib/video';
 import type { FormState } from './auth';
 
 export async function publishVideo(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await getCurrentUser();
+  const me = await memberOrNull();
   if (!me) return { error: 'Войдите в аккаунт' };
   if (!me.canPublishVideo) return { error: 'Нет доступа к публикации. Его выдаёт админ.' };
 
@@ -38,10 +39,10 @@ export async function publishVideo(_prev: FormState, form: FormData): Promise<Fo
 }
 
 export async function deleteVideo(id: number): Promise<{ ok: boolean; error?: string }> {
-  const me = await getCurrentUser();
+  const me = await memberOrNull();
   if (!me) return { ok: false, error: 'Войдите в аккаунт' };
   if (!Number.isSafeInteger(id)) return { ok: false, error: 'Нет такого ролика' };
-  const rows = me.role === 'admin'
+  const rows = can(me.staffLevel, 'deleteContent')
     ? await db()`delete from videos where id = ${id} returning 1`
     : await db()`delete from videos where id = ${id} and user_id = ${me.id} returning 1`;
   if (rows.length === 0) return { ok: false, error: 'Удалить нельзя' };

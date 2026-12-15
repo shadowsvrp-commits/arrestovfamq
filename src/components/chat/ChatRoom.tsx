@@ -106,7 +106,7 @@ export function ChatRoom({ meId, initial }: { meId: number; initial: ChatMessage
           const cont = i > 0 && messages[i - 1]!.userId === m.userId;
           return (
             <div key={m.id} className="msg" data-mine={mine} data-cont={cont}>
-              <Avatar nick={m.nick} role={m.role} />
+              <Avatar nick={m.nick} role={m.role} src={m.avatar} frame={m.frame} />
               <div className="bubble">
                 {!mine && !cont && (
                   <p className="bubble__who" data-role={m.role ?? undefined}>

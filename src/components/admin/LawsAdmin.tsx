@@ -4,6 +4,7 @@ import { Scale, Trash2, Upload } from 'lucide-react';
 import { useActionState, useState, useTransition } from 'react';
 import { deleteLawDoc, importLaws } from '@/app/actions/laws';
 import { ALL_SERVERS, BASE_SERVER, LAW_SERVERS } from '@/lib/laws-meta';
+import { keepValues } from '@/lib/form-client';
 
 type Doc = { id: number; server: string; code: string; name: string; n: number; updated: string };
 
@@ -69,7 +70,7 @@ export function LawsAdmin({ docs }: { docs: Doc[] }) {
       )}
       {err && <p className="form-error">{err}</p>}
 
-      <form action={action} className="law-import">
+      <form onSubmit={keepValues(action)} className="law-import">
         <div className="row-2">
           <label className="field">
             <span className="field__label">Сервер</span>

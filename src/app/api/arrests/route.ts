@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import sharp from 'sharp';
-import { getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { caseNo } from '@/lib/format';
+import { memberOrNull } from '@/lib/guard';
 import { hit, retryAfter } from '@/lib/rate-limit';
 import { isSameOrigin } from '@/lib/request';
 import { canArrest } from '@/lib/roles';
@@ -20,7 +20,7 @@ const fail = (error: string, status = 400) => Response.json({ error }, { status 
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return fail('Запрос отклонён', 403);
-  const me = await getCurrentUser();
+  const me = await memberOrNull();
   if (!me) return fail('Войдите в аккаунт', 401);
   if (!canArrest(me.role)) return fail('Оформлять аресты могут Senior и выше', 403);
 

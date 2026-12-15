@@ -6,10 +6,13 @@ import { ArrestComposer } from '@/components/home/ArrestComposer';
 import { ArrestHistory } from '@/components/home/ArrestHistory';
 import { EventCard } from '@/components/home/EventCard';
 import { PoliceTape } from '@/components/PoliceTape';
+import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { DISCORD_URL, SLOGAN } from '@/lib/config';
+import { needsEmail } from '@/lib/guard';
 import { getArrestCount, getArrests, getCurrentEvent, getNextCaseNo } from '@/lib/queries';
 import { canArrest } from '@/lib/roles';
+import { can } from '@/lib/staff';
 
 const PAGE = 24;
 
@@ -17,6 +20,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const { more } = await searchParams;
   const limit = Math.min(Math.max(Number(more) || PAGE, PAGE), 480);
   const me = await getCurrentUser();
+  if (me && (await needsEmail(me))) redirect('/profile?need=email');
   const mayArrest = !!me && canArrest(me.role);
 
   const [arrests, total, event, nextCase] = await Promise.all([
@@ -59,7 +63,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <h2 id="history-title" className="h-sec">История арестов</h2>
           <span className="muted" style={{ fontWeight: 800 }}>Дел: {total}</span>
         </div>
-        <ArrestHistory items={arrests.items} logged={!!me} isAdmin={me?.role === 'admin'} />
+        <ArrestHistory items={arrests.items} logged={!!me} isAdmin={!!me && can(me.staffLevel, 'deleteContent')} />
         {arrests.hasMore && (
           <Link href={`/?more=${limit + PAGE}`} scroll={false} className="btn btn--ghost" style={{ alignSelf: 'center' }}>
             <ChevronDown size={18} /> Показать ещё

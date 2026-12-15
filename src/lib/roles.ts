@@ -1,8 +1,8 @@
-export const ROLES = ['admin', 'boss', 'deputy_boss', 'curator', 'high', 'senior', 'arrestov', 'newbie'] as const;
+/** Роли в семье. Права на сайте дают уровни админки (см. staff.ts). */
+export const ROLES = ['boss', 'deputy_boss', 'curator', 'high', 'senior', 'arrestov', 'newbie'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
-  admin: 'Admin',
   boss: 'Boss',
   deputy_boss: 'Deputy Boss',
   curator: 'Curator',
@@ -12,19 +12,17 @@ export const ROLE_LABEL: Record<Role, string> = {
   newbie: 'Newbie',
 };
 
-/** Роли, которые бывают в древе состава. */
-export const TREE_ROLES = ['boss', 'deputy_boss', 'curator', 'high', 'senior'] as const;
-export type TreeRole = (typeof TREE_ROLES)[number];
+/** Роли, которые бывают в древе состава (все). */
+export const TREE_ROLES = ROLES;
+export type TreeRole = Role;
 
 export function isRole(x: unknown): x is Role {
   return typeof x === 'string' && (ROLES as readonly string[]).includes(x);
 }
 
-export function isTreeRole(x: unknown): x is TreeRole {
-  return typeof x === 'string' && (TREE_ROLES as readonly string[]).includes(x);
-}
+export const isTreeRole = isRole;
 
-/** true, если роль `role` не ниже `min` (Admin — самая высокая). */
+/** true, если роль `role` не ниже `min` (Boss — самая высокая). */
 export function atLeast(role: Role, min: Role): boolean {
   return ROLES.indexOf(role) <= ROLES.indexOf(min);
 }

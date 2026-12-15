@@ -3,11 +3,12 @@
 import { CalendarPlus, Save } from 'lucide-react';
 import { useActionState } from 'react';
 import { saveEvent } from '@/app/actions/admin';
+import { keepValues } from '@/lib/form-client';
 
 export function EventForm({ title, when, exists }: { title: string; when: string; exists: boolean }) {
   const [state, action, pending] = useActionState(saveEvent, undefined);
   return (
-    <form action={action} className="panel panel--pad admin-sec">
+    <form onSubmit={keepValues(action)} className="panel panel--pad admin-sec">
       <h2 className="h-card">Ближайший сбор</h2>
       <div className="form-row">
         <label className="field">

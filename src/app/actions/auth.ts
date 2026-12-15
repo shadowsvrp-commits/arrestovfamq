@@ -12,18 +12,23 @@ import {
   switchToSaved,
 } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { checkCode, emailProblem, issueCode, mailReady, parseEmail, type ParsedEmail } from '@/lib/email';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { clear, hit, minutesText, retryAfter, sweep } from '@/lib/rate-limit';
 import { ipKey } from '@/lib/request';
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
+export type RegState = { error?: string; step?: 'code'; token?: string; email?: string } | undefined;
+
 const NICK_RE = /^[A-Za-z0-9_]{3,24}$/;
-const ALLOWED_NEXT = new Set(['/', '/staff', '/top', '/chat', '/video']);
+const ALLOWED_NEXT = new Set(['/', '/staff', '/top', '/chat', '/video', '/laws', '/laws/ogp', '/blacklist', '/profile']);
 
 function safeNext(v: FormDataEntryValue | null): string {
   const s = typeof v === 'string' ? v : '/';
-  return ALLOWED_NEXT.has(s) ? s : '/';
+  if (ALLOWED_NEXT.has(s)) return s;
+  // Профиль участника: /u/<ник>
+  return /^\/u\/[A-Za-z0-9_]{3,24}$/.test(s) ? s : '/';
 }
 
 export async function login(_prev: FormState, form: FormData): Promise<FormState> {
@@ -38,12 +43,16 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
   const wait = Math.max(await retryAfter(nickBucket, 5, 900), await retryAfter(ipBucket, 20, 900));
   if (wait) return { error: `Слишком много попыток. Попробуйте через ${minutesText(wait)}.` };
 
-  const [user] = await db()<{ id: number; password_hash: string }[]>`
-    select id, password_hash from users where lower(nick) = lower(${nick})`;
+  const [user] = await db()<{ id: number; password_hash: string; banned_at: Date | null; ban_reason: string | null }[]>`
+    select id, password_hash, banned_at, ban_reason from users where lower(nick) = lower(${nick})`;
   const ok = await verifyPassword(user?.password_hash ?? null, password);
   if (!ok || !user) {
     await hit(nickBucket, ipBucket);
     return { error: 'Неверный ник или пароль' };
+  }
+  // О блокировке говорим только тому, кто знает пароль.
+  if (user.banned_at) {
+    return { error: `Аккаунт заблокирован${user.ban_reason ? `: ${user.ban_reason}` : ''}. Обратитесь к руководству семьи.` };
   }
 
   await clear(nickBucket);
@@ -53,10 +62,44 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
   redirect(safeNext(form.get('next')));
 }
 
-export async function register(_prev: FormState, form: FormData): Promise<FormState> {
+async function createUser(nick: string, passwordHash: string, e: ParsedEmail, verified: boolean): Promise<number | string> {
+  try {
+    const [row] = await db()<{ id: number }[]>`
+      insert into users (nick, password_hash, email, email_norm, email_verified_at)
+      values (${nick}, ${passwordHash}, ${e.email}, ${e.norm}, ${verified ? new Date() : null})
+      returning id`;
+    return row!.id;
+  } catch {
+    return 'Ник или почта уже заняты';
+  }
+}
+
+/**
+ * Регистрация в два шага: ник, почта и пароль → код из письма → аккаунт.
+ * Если отправка писем ещё не настроена, аккаунт создаётся сразу (почта уникальна, но не подтверждена).
+ */
+export async function register(_prev: RegState, form: FormData): Promise<RegState> {
+  if (form.get('step') === 'code') {
+    const token = String(form.get('token') ?? '');
+    const email = String(form.get('email') ?? '');
+    const res = await checkCode(token, form.get('code'));
+    if ('error' in res) return { error: res.error, step: 'code', token, email };
+    if (res.purpose !== 'register' || !res.nick || !res.password_hash) return { error: 'Запросите код заново' };
+    const parsed = { email: res.email, norm: res.email_norm };
+    const problem = await emailProblem(parsed, null);
+    if (problem) return { error: problem };
+    const id = await createUser(res.nick, res.password_hash, parsed, true);
+    if (typeof id === 'string') return { error: id };
+    await createSession(id);
+    revalidatePath('/', 'layout');
+    redirect('/');
+  }
+
   const nick = String(form.get('nick') ?? '').trim();
   const password = String(form.get('password') ?? '');
+  const parsed = parseEmail(form.get('email'));
   if (!NICK_RE.test(nick)) return { error: 'Ник: 3–24 символа, латиница, цифры и _' };
+  if ('error' in parsed) return { error: parsed.error };
   if (password.length < 8) return { error: 'Пароль — минимум 8 символов' };
   if (password.length > 128) return { error: 'Пароль слишком длинный' };
   if (password.toLowerCase().includes(nick.toLowerCase())) return { error: 'Пароль не должен содержать ник' };
@@ -67,16 +110,25 @@ export async function register(_prev: FormState, form: FormData): Promise<FormSt
 
   const [taken] = await db()`select 1 from users where lower(nick) = lower(${nick})`;
   if (taken) return { error: 'Этот ник уже занят' };
+  const problem = await emailProblem(parsed, null);
+  if (problem) return { error: problem };
 
   const hash = await hashPassword(password);
-  let id: number;
-  try {
-    const [row] = await db()<{ id: number }[]>`
-      insert into users (nick, password_hash) values (${nick}, ${hash}) returning id`;
-    id = row!.id;
-  } catch {
-    return { error: 'Этот ник уже занят' };
+  if (await mailReady()) {
+    const mailBucket = `code:email:${parsed.norm}`;
+    const mailWait = await retryAfter(mailBucket, 3, 900);
+    if (mailWait) return { error: `Письмо уже отправлено. Новое — через ${minutesText(mailWait)}.` };
+    await hit(ipBucket, mailBucket);
+    try {
+      const token = await issueCode({ purpose: 'register', email: parsed, nick, passwordHash: hash });
+      return { step: 'code', token, email: parsed.email };
+    } catch {
+      return { error: 'Не удалось отправить письмо. Проверьте адрес или попробуйте позже.' };
+    }
   }
+
+  const id = await createUser(nick, hash, parsed, false);
+  if (typeof id === 'string') return { error: id };
   await hit(ipBucket);
   await createSession(id);
   revalidatePath('/', 'layout');

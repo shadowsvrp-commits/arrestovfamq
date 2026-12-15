@@ -8,6 +8,7 @@ import { Cta } from './Cta';
 import { DiscordIcon } from './BrandIcons';
 import { Brand } from './Logo';
 import { NavLinks } from './NavLinks';
+import { STAFF_LABEL } from '@/lib/staff';
 
 type Props = {
   user: CurrentUser | null;
@@ -20,7 +21,7 @@ type Props = {
 };
 
 export function Shell({ user, level, saved, launcherUrl, inLauncher, children }: Props) {
-  const isAdmin = user?.role === 'admin';
+  const isStaff = !!user && user.staffLevel >= 1;
   return (
     <div className="app">
       {/* Телефон: меню сверху */}
@@ -33,13 +34,13 @@ export function Shell({ user, level, saved, launcherUrl, inLauncher, children }:
             <a className="icon-btn icon-btn--discord" href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Discord семьи">
               <DiscordIcon />
             </a>
-            {isAdmin && (
+            {isStaff && (
               <Link href="/admin" className="icon-btn icon-btn--accent admin-mobile" aria-label="Админка">
                 <ShieldCheck size={20} />
               </Link>
             )}
             {user ? (
-              <AccountMenu key={user.id} variant="compact" nick={user.nick} role={user.role} level={level} saved={saved} />
+              <AccountMenu key={user.id} variant="compact" nick={user.nick} role={user.role} level={level} saved={saved} avatar={user.avatar} frame={user.frame} />
             ) : (
               <Link href="/login" className="btn btn--accent btn--sm">
                 <LogIn size={18} /> Войти
@@ -57,13 +58,13 @@ export function Shell({ user, level, saved, launcherUrl, inLauncher, children }:
         </Link>
         {user && <NavLinks variant="side" />}
         <div className="side-bottom">
-          {isAdmin && <Cta href="/admin" className="admin-mobile" icon={<ShieldCheck size={20} />} title="Админка" sub="только для Admin" />}
+          {isStaff && <Cta href="/admin" className="admin-mobile" icon={<ShieldCheck size={20} />} title="Админка" sub={STAFF_LABEL[user!.staffLevel]} />}
           <Cta href={DISCORD_URL} external tone="discord" icon={<DiscordIcon />} title="Discord" sub="семьи" />
           {launcherUrl && !inLauncher && (
             <Cta href={launcherUrl} external tone="dark" icon={<MonitorDown size={20} />} title="Лаунчер" sub="скачать для Windows" />
           )}
           {user ? (
-            <AccountMenu key={user.id} variant="card" nick={user.nick} role={user.role} level={level} saved={saved} />
+            <AccountMenu key={user.id} variant="card" nick={user.nick} role={user.role} level={level} saved={saved} avatar={user.avatar} frame={user.frame} />
           ) : (
             <Link href="/login" className="btn btn--accent btn--block">
               <LogIn size={18} /> Войти
@@ -72,7 +73,7 @@ export function Shell({ user, level, saved, launcherUrl, inLauncher, children }:
         </div>
       </aside>
 
-      {isAdmin && <AdminHotkey />}
+      {isStaff && <AdminHotkey />}
 
       <main className="main" id="main">
         {children}

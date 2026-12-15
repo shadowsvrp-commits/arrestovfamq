@@ -3,6 +3,7 @@
 import { Plus, X } from 'lucide-react';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { publishVideo } from '@/app/actions/video';
+import { keepValues } from '@/lib/form-client';
 
 export function PublishDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -44,7 +45,7 @@ function PublishForm({ onDone }: { onDone: () => void }) {
   }, [state, onDone]);
 
   return (
-    <form action={action} className="dialog__body">
+    <form onSubmit={keepValues(action)} className="dialog__body">
       <label className="field">
         <span className="field__label">Название</span>
         <input className="input" name="title" required maxLength={80} autoComplete="off" />

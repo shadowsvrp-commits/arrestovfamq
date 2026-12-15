@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath, updateTag } from 'next/cache';
-import { getCurrentUser } from '@/lib/auth';
+import { staffWith } from '@/lib/guard';
 import { db } from '@/lib/db';
 import { LAWS_TAG } from '@/lib/laws';
 import { ALL_SERVERS, isLawServer } from '@/lib/laws-meta';
@@ -15,8 +15,8 @@ const CODE_RE = /^[A-Za-zА-Яа-яЁё0-9 .-]{1,16}$/;
 
 /** Админ вставляет текст свода с форума — сайт разбивает его на статьи и заменяет старую версию. */
 export async function importLaws(_prev: LawImportState, form: FormData): Promise<LawImportState> {
-  const me = await getCurrentUser();
-  if (!me || me.role !== 'admin') return { error: 'Нет доступа' };
+  const me = await staffWith('laws');
+  if (!me) return { error: 'Нет доступа' };
 
   const server = String(form.get('server') ?? '');
   const code = cleanLine(form.get('code'), 16);
@@ -63,8 +63,8 @@ export async function importLaws(_prev: LawImportState, form: FormData): Promise
 }
 
 export async function deleteLawDoc(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
-  const me = await getCurrentUser();
-  if (!me || me.role !== 'admin') return { ok: false, error: 'Нет доступа' };
+  const me = await staffWith('laws');
+  if (!me) return { ok: false, error: 'Нет доступа' };
   if (!Number.isSafeInteger(id) || id <= 0) return { ok: false, error: 'Неверные данные' };
   await db()`delete from law_docs where id = ${id}`;
   updateTag(LAWS_TAG);

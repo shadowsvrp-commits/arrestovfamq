@@ -3,11 +3,12 @@
 import { MonitorDown, Save } from 'lucide-react';
 import { useActionState } from 'react';
 import { saveLauncherUrl } from '@/app/actions/admin';
+import { keepValues } from '@/lib/form-client';
 
 export function LauncherForm({ url }: { url: string }) {
   const [state, action, pending] = useActionState(saveLauncherUrl, undefined);
   return (
-    <form action={action} className="panel panel--pad admin-sec">
+    <form onSubmit={keepValues(action)} className="panel panel--pad admin-sec">
       <h2 className="h-card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <MonitorDown size={20} aria-hidden="true" /> Лаунчер для ПК
       </h2>

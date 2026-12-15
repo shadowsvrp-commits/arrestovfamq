@@ -2,21 +2,18 @@
 
 import { randomInt } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
-import { getCurrentUser, type CurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { encryptSecret, parseEmail, sendMail } from '@/lib/email';
 import { fromMskInput } from '@/lib/format';
+import { staffWith } from '@/lib/guard';
 import { hashPassword } from '@/lib/password';
-import { isRole, isTreeRole } from '@/lib/roles';
+import { isRole, type Role } from '@/lib/roles';
 import { cleanDownloadUrl } from '@/lib/settings';
+import { maxAssignableStaff, mayGiveRole, outranks, type Perm } from '@/lib/staff';
+import { cleanLine } from '@/lib/text';
 import type { FormState } from './auth';
 
 type Res = { ok: true } | { ok: false; error: string };
-
-/** Любое действие админки начинается с проверки роли на сервере. */
-async function requireAdmin(): Promise<CurrentUser | null> {
-  const me = await getCurrentUser();
-  return me && me.role === 'admin' ? me : null;
-}
 
 const DENIED = { ok: false, error: 'Нет доступа' } as const;
 const toId = (v: unknown) => {
@@ -24,24 +21,62 @@ const toId = (v: unknown) => {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 };
 
+type Target = { id: number; nick: string; role: Role; staff_level: number; email_norm: string | null; banned_at: Date | null };
+
+/**
+ * Проверка для действий над чужим аккаунтом: есть право, и уровень цели ниже твоего.
+ * selfOk — разрешить действие над собой (только для Management и только где сказано).
+ */
+async function guardTarget(perm: Perm, userId: unknown, selfOk = false) {
+  const me = await staffWith(perm);
+  if (!me) return { error: 'Нет доступа' } as const;
+  const id = toId(userId);
+  if (!id) return { error: 'Неверные данные' } as const;
+  const [t] = await db()<Target[]>`select id, nick, role, staff_level, email_norm, banned_at from users where id = ${id}`;
+  if (!t || !isRole(t.role)) return { error: 'Аккаунт не найден' } as const;
+  const self = t.id === me.id;
+  if (self && !selfOk) return { error: 'Со своим аккаунтом так нельзя' } as const;
+  if (!self && !outranks(me.staffLevel, t.staff_level)) return { error: 'Нельзя менять аккаунт с таким же или более высоким уровнем' } as const;
+  return { me, t } as const;
+}
+
+const refreshAccounts = () => {
+  revalidatePath('/admin');
+  revalidatePath('/', 'layout');
+};
+
 // ───────── Аккаунты ─────────
 
 export async function setUserRole(userId: number, role: string): Promise<Res> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
-  if (!toId(userId) || !isRole(role)) return { ok: false, error: 'Неверные данные' };
-  if (userId === me.id) return { ok: false, error: 'Свою роль менять нельзя' };
-  const rows = await db()`update users set role = ${role} where id = ${userId} returning 1`;
-  if (rows.length === 0) return { ok: false, error: 'Аккаунт не найден' };
-  revalidatePath('/', 'layout');
+  const g = await guardTarget('familyRoles', userId, true);
+  if ('error' in g) return { ok: false, error: g.error ?? 'Ошибка' };
+  const { me, t } = g;
+  if (t.id === me.id && me.staffLevel < 7) return { ok: false, error: 'Свою роль может менять только Management' };
+  if (!isRole(role)) return { ok: false, error: 'Неверная роль' };
+  if (!mayGiveRole(me.staffLevel, role) || !mayGiveRole(me.staffLevel, t.role)) {
+    return { ok: false, error: 'Такую роль ваш уровень выдать не может' };
+  }
+  await db()`update users set role = ${role} where id = ${t.id}`;
+  refreshAccounts();
+  revalidatePath('/staff');
+  return { ok: true };
+}
+
+export async function setStaffLevel(userId: number, level: number): Promise<Res> {
+  const g = await guardTarget('staffAssign', userId);
+  if ('error' in g) return { ok: false, error: g.error ?? 'Ошибка' };
+  if (!Number.isInteger(level) || level < 0 || level > maxAssignableStaff(g.me.staffLevel)) {
+    return { ok: false, error: 'Такой уровень ваш уровень назначить не может' };
+  }
+  await db()`update users set staff_level = ${level} where id = ${g.t.id}`;
+  refreshAccounts();
   return { ok: true };
 }
 
 export async function setVideoAccess(userId: number, on: boolean): Promise<Res> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
-  if (!toId(userId)) return { ok: false, error: 'Неверные данные' };
-  await db()`update users set can_publish_video = ${on === true} where id = ${userId}`;
+  const g = await guardTarget('videoAccess', userId, true);
+  if ('error' in g) return { ok: false, error: g.error ?? 'Ошибка' };
+  await db()`update users set can_publish_video = ${on === true} where id = ${g.t.id}`;
   revalidatePath('/admin');
   revalidatePath('/video');
   return { ok: true };
@@ -50,22 +85,64 @@ export async function setVideoAccess(userId: number, on: boolean): Promise<Res> 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 
 export async function resetPassword(userId: number): Promise<{ ok: true; password: string } | { ok: false; error: string }> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
-  if (!toId(userId)) return { ok: false, error: 'Неверные данные' };
-  if (userId === me.id) return { ok: false, error: 'Свой пароль меняйте через «Сменить пароль»' };
+  const g = await guardTarget('resetPassword', userId);
+  if ('error' in g) return { ok: false, error: g.error ?? 'Ошибка' };
   const password = Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
   const hash = await hashPassword(password);
-  const rows = await db()`update users set password_hash = ${hash} where id = ${userId} returning 1`;
-  if (rows.length === 0) return { ok: false, error: 'Аккаунт не найден' };
-  await db()`delete from sessions where user_id = ${userId}`;
+  await db()`update users set password_hash = ${hash} where id = ${g.t.id}`;
+  await db()`delete from sessions where user_id = ${g.t.id}`;
   return { ok: true, password };
+}
+
+/** Блокировка: аккаунт выходит отовсюду, а его почту нельзя использовать для нового аккаунта. */
+export async function banUser(userId: number, reasonRaw: string): Promise<Res> {
+  const g = await guardTarget('ban', userId);
+  if ('error' in g) return { ok: false, error: g.error ?? 'Ошибка' };
+  const reason = cleanLine(reasonRaw, 200);
+  if (reason.length < 3 || reason.length > 200) return { ok: false, error: 'Причина: от 3 до 200 символов' };
+  const { me, t } = g;
+  await db().begin(async (tx) => {
+    await tx`update users set banned_at = now(), ban_reason = ${reason}, banned_by = ${me.id} where id = ${t.id}`;
+    await tx`delete from sessions where user_id = ${t.id}`;
+    if (t.email_norm) {
+      await tx`
+        insert into banned_emails (email_norm, reason, banned_by) values (${t.email_norm}, ${reason}, ${me.id})
+        on conflict (email_norm) do update set reason = excluded.reason, banned_by = excluded.banned_by`;
+    }
+  });
+  refreshAccounts();
+  return { ok: true };
+}
+
+export async function unbanUser(userId: number): Promise<Res> {
+  const g = await guardTarget('ban', userId);
+  if ('error' in g) return { ok: false, error: g.error ?? 'Ошибка' };
+  const { t } = g;
+  await db().begin(async (tx) => {
+    await tx`update users set banned_at = null, ban_reason = null, banned_by = null where id = ${t.id}`;
+    if (t.email_norm) await tx`delete from banned_emails where email_norm = ${t.email_norm}`;
+  });
+  refreshAccounts();
+  return { ok: true };
+}
+
+/** Заблокировать почту, к которой ещё не привязан аккаунт (например, известного нарушителя). */
+export async function banEmail(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await staffWith('ban');
+  if (!me) return { error: 'Нет доступа' };
+  const e = parseEmail(form.get('email'));
+  if ('error' in e) return { error: e.error };
+  const reason = cleanLine(form.get('reason'), 200) || null;
+  await db()`
+    insert into banned_emails (email_norm, reason, banned_by) values (${e.norm}, ${reason}, ${me.id})
+    on conflict (email_norm) do nothing`;
+  return { ok: `${e.email} больше нельзя использовать для регистрации` };
 }
 
 // ───────── Сбор ─────────
 
 export async function saveEvent(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireAdmin();
+  const me = await staffWith('event');
   if (!me) return { error: 'Нет доступа' };
   const title = String(form.get('title') ?? '').trim().replace(/\s+/g, ' ');
   const startsAt = fromMskInput(String(form.get('when') ?? ''));
@@ -84,83 +161,10 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
   return { ok: mode === 'new' || !current ? 'Новый сбор создан, список участников пуст' : 'Сбор обновлён' };
 }
 
-// ───────── Древо ─────────
-
-async function wouldCycle(nodeId: number, parentId: number | null): Promise<boolean> {
-  if (parentId === null) return false;
-  if (parentId === nodeId) return true;
-  const [row] = await db()<{ hit: boolean }[]>`
-    with recursive up as (
-      select id, parent_id from tree_nodes where id = ${parentId}
-      union all
-      select t.id, t.parent_id from tree_nodes t join up on t.id = up.parent_id
-    )
-    select exists (select 1 from up where id = ${nodeId}) as hit`;
-  return row?.hit ?? false;
-}
-
-function readNode(form: FormData) {
-  const nick = String(form.get('nick') ?? '').trim().replace(/\s+/g, ' ');
-  const role = String(form.get('role') ?? '');
-  const parentRaw = String(form.get('parent') ?? '');
-  const parentId = parentRaw === '' ? null : toId(parentRaw);
-  return { nick, role, parentId, parentBad: parentRaw !== '' && parentId === null };
-}
-
-export async function addNode(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireAdmin();
-  if (!me) return { error: 'Нет доступа' };
-  const { nick, role, parentId, parentBad } = readNode(form);
-  if (!nick || nick.length > 32) return { error: 'Ник: от 1 до 32 символов' };
-  if (!isTreeRole(role) || parentBad) return { error: 'Неверные данные' };
-  if (parentId !== null) {
-    const [p] = await db()`select 1 from tree_nodes where id = ${parentId}`;
-    if (!p) return { error: 'Руководитель не найден' };
-  }
-  await db()`
-    insert into tree_nodes (nick, role, parent_id, position)
-    values (${nick}, ${role}, ${parentId}, (select coalesce(max(position), 0) + 1 from tree_nodes))`;
-  revalidatePath('/staff');
-  revalidatePath('/admin');
-  return { ok: `${nick} добавлен в древо` };
-}
-
-export async function updateNode(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireAdmin();
-  if (!me) return { error: 'Нет доступа' };
-  const id = toId(form.get('id'));
-  const { nick, role, parentId, parentBad } = readNode(form);
-  if (!id || !isTreeRole(role) || parentBad) return { error: 'Неверные данные' };
-  if (!nick || nick.length > 32) return { error: 'Ник: от 1 до 32 символов' };
-  if (await wouldCycle(id, parentId)) return { error: 'Нельзя подчинить участника его же подчинённому' };
-  const rows = await db()`
-    update tree_nodes set nick = ${nick}, role = ${role}, parent_id = ${parentId} where id = ${id} returning 1`;
-  if (rows.length === 0) return { error: 'Участник не найден' };
-  revalidatePath('/staff');
-  revalidatePath('/admin');
-  return { ok: 'Сохранено' };
-}
-
-export async function deleteNode(id: number): Promise<Res> {
-  const me = await requireAdmin();
-  if (!me) return DENIED;
-  if (!toId(id)) return { ok: false, error: 'Неверные данные' };
-  // Подчинённые переходят к руководителю удалённого участника.
-  await db().begin(async (tx) => {
-    const [node] = await tx<{ parent_id: number | null }[]>`select parent_id from tree_nodes where id = ${id} for update`;
-    if (!node) return;
-    await tx`update tree_nodes set parent_id = ${node.parent_id} where parent_id = ${id}`;
-    await tx`delete from tree_nodes where id = ${id}`;
-  });
-  revalidatePath('/staff');
-  revalidatePath('/admin');
-  return { ok: true };
-}
-
-// ───────── Лаунчер ─────────
+// ───────── Настройки сайта ─────────
 
 export async function saveLauncherUrl(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireAdmin();
+  const me = await staffWith('settings');
   if (!me) return { error: 'Нет доступа' };
   const url = cleanDownloadUrl(form.get('url'));
   if (url === null) return { error: 'Нужна ссылка, которая начинается с https://' };
@@ -173,4 +177,63 @@ export async function saveLauncherUrl(_prev: FormState, form: FormData): Promise
   }
   revalidatePath('/', 'layout');
   return { ok: url ? 'Ссылка сохранена — кнопка «Скачать лаунчер» видна всем' : 'Ссылка убрана' };
+}
+
+const HOST_RE = /^[a-z0-9.-]{3,100}$/i;
+
+/** Почта, с которой сайт отправляет коды. Пароль хранится зашифрованным и обратно не показывается. */
+export async function saveMailSettings(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await staffWith('settings');
+  if (!me) return { error: 'Нет доступа' };
+  const host = cleanLine(form.get('host'), 100);
+  const port = Number(form.get('port') ?? 465);
+  const user = cleanLine(form.get('user'), 120);
+  const from = cleanLine(form.get('from'), 160);
+  const pass = String(form.get('pass') ?? '');
+  if (!HOST_RE.test(host)) return { error: 'Сервер: например smtp.gmail.com' };
+  if (![465, 587, 2525].includes(port)) return { error: 'Порт: 465 или 587' };
+  if (!user || user.length > 120) return { error: 'Укажите логин (обычно это адрес почты)' };
+  if (from.length > 160) return { error: 'Слишком длинное поле «От кого»' };
+  if (pass.length > 200) return { error: 'Слишком длинный пароль' };
+
+  const rows: [string, string][] = [
+    ['mail_host', host],
+    ['mail_port', String(port)],
+    ['mail_user', user],
+    ['mail_from', from || `Arrestov <${user}>`],
+  ];
+  if (pass) {
+    const box = encryptSecret(pass.replace(/\s+/g, ''));
+    if (!box) return { error: 'На сервере не задан APP_SECRET — пароль негде безопасно хранить' };
+    rows.push(['mail_pass', box]);
+  }
+  for (const [key, value] of rows) {
+    await db()`
+      insert into settings (key, value) values (${key}, ${value})
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  revalidatePath('/admin');
+  return { ok: 'Сохранено. Отправьте тестовое письмо, чтобы проверить.' };
+}
+
+export async function clearMailSettings(): Promise<Res> {
+  const me = await staffWith('settings');
+  if (!me) return DENIED;
+  await db()`delete from settings where key in ('mail_host', 'mail_port', 'mail_user', 'mail_from', 'mail_pass')`;
+  revalidatePath('/admin');
+  return { ok: true };
+}
+
+export async function sendTestMail(): Promise<{ ok: true; to: string } | { ok: false; error: string }> {
+  const me = await staffWith('settings');
+  if (!me) return DENIED;
+  const [row] = await db()<{ email: string | null }[]>`select email from users where id = ${me.id}`;
+  if (!row?.email) return { ok: false, error: 'Сначала привяжите почту к своему аккаунту' };
+  try {
+    await sendMail(row.email, 'Arrestov: тестовое письмо', 'Почта для кодов настроена правильно.');
+    return { ok: true, to: row.email };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : '';
+    return { ok: false, error: `Не отправилось${msg ? `: ${msg.slice(0, 160)}` : ''}` };
+  }
 }

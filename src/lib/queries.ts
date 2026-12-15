@@ -2,8 +2,10 @@ import 'server-only';
 import { db } from './db';
 import { caseNo, fmtDayTime, fmtLong, fmtTime } from './format';
 import { isRole, ROLES, type Role } from './roles';
+import { can } from './staff';
+import { maskEmail } from './email';
 import { imageUrl } from './storage';
-import type { ArrestItem, ChatMessage, EventInfo, Person, Stats, TreeNode, VideoItem } from './types';
+import { isFrame, type ArrestItem, type Frame, type ChatMessage, type EventInfo, type Person, type Stats, type TreeNode, type VideoItem } from './types';
 import { embedUrl, thumbUrl, type Platform, type VideoKind } from './video';
 import { levelInfo } from './xp';
 
@@ -18,12 +20,14 @@ export async function getCurrentEvent(viewerId: number | null): Promise<EventInf
   const [ev] = await db()<{ id: number; title: string; starts_at: Date }[]>`
     select id, title, starts_at from events order by id desc limit 1`;
   if (!ev) return null;
-  const rows = await db()<{ id: number; nick: string; role: string }[]>`
-    select u.id, u.nick, u.role
+  const rows = await db()<{ id: number; nick: string; role: string; avatar_path: string | null; frame: string }[]>`
+    select u.id, u.nick, u.role, u.avatar_path, u.frame
     from event_attendees ea join users u on u.id = ea.user_id
     where ea.event_id = ${ev.id}
     order by ea.created_at`;
-  const attendees: Person[] = rows.map((r) => ({ id: r.id, nick: r.nick, role: role(r.role) }));
+  const attendees: Person[] = rows.map((r) => ({
+    id: r.id, nick: r.nick, role: role(r.role), avatar: r.avatar_path ? imageUrl(r.avatar_path) : null, frame: r.frame,
+  }));
   return {
     id: ev.id,
     title: ev.title,
@@ -93,27 +97,35 @@ export async function getStats(userId: number): Promise<Stats> {
 export type BoardRow = Person & Stats & { level: number };
 
 export async function getLeaderboard(): Promise<BoardRow[]> {
-  const rows = await db()<(Stats & { id: number; nick: string; role: string })[]>`
-    select u.id, u.nick, u.role, s.arrests, s.videos, s.events, s.xp
+  const rows = await db()<(Stats & { id: number; nick: string; role: string; avatar_path: string | null; frame: string })[]>`
+    select u.id, u.nick, u.role, u.avatar_path, u.frame, s.arrests, s.videos, s.events, s.xp
     from users u join user_stats s on s.user_id = u.id
     order by s.xp desc, s.arrests desc, lower(u.nick)
     limit 100`;
-  return rows.map((r) => ({ ...r, role: role(r.role), level: levelInfo(r.xp).level }));
+  return rows.map(({ avatar_path, ...r }) => ({
+    ...r, role: role(r.role), avatar: avatar_path ? imageUrl(avatar_path) : null, level: levelInfo(r.xp).level,
+  }));
 }
 
 // ───────── Состав ─────────
 
 export async function getTree(): Promise<TreeNode[]> {
-  const rows = await db()<{ id: number; nick: string; role: string; parent_id: number | null; position: number; xp: number | null }[]>`
-    select t.id, t.nick, t.role, t.parent_id, t.position, s.xp
+  const rows = await db()<{
+    id: number; nick: string; role: string; title: string | null; note: string | null; user_id: number | null;
+    parent_id: number | null; position: number; xp: number | null; avatar_path: string | null; frame: string | null;
+  }[]>`
+    select t.id, coalesce(u.nick, t.nick) as nick, t.role, t.title, t.note, t.user_id, t.parent_id, t.position,
+           s.xp, u.avatar_path, u.frame
     from tree_nodes t
-    left join users u on lower(u.nick) = lower(t.nick)
+    left join users u on u.id = t.user_id
     left join user_stats s on s.user_id = u.id
     order by t.position, t.id`;
   const byId = new Map<number, TreeNode>();
   for (const r of rows) {
     byId.set(r.id, {
-      id: r.id, nick: r.nick, role: role(r.role), parentId: r.parent_id, position: r.position,
+      id: r.id, nick: r.nick, role: role(r.role), title: r.title, note: r.note, userId: r.user_id,
+      avatar: r.avatar_path ? imageUrl(r.avatar_path) : null, frame: isFrame(r.frame) ? r.frame : 'silver',
+      parentId: r.parent_id, position: r.position,
       level: r.xp === null ? null : levelInfo(r.xp).level, children: [],
     });
   }
@@ -122,19 +134,15 @@ export async function getTree(): Promise<TreeNode[]> {
     const parent = node.parentId !== null ? byId.get(node.parentId) : undefined;
     (parent ? parent.children : roots).push(node);
   }
-  const order = (a: TreeNode, b: TreeNode) =>
-    ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || a.position - b.position || a.id - b.id;
-  const sortDeep = (list: TreeNode[]) => {
-    list.sort(order);
-    list.forEach((n) => sortDeep(n.children));
-  };
-  sortDeep(roots);
   return roots;
 }
 
 // ───────── Чат ─────────
 
-type MsgRow = { id: number; body: string; created_at: Date; user_id: number | null; nick: string | null; role: string | null };
+type MsgRow = {
+  id: number; body: string; created_at: Date; user_id: number | null; nick: string | null; role: string | null;
+  avatar_path: string | null; frame: string | null;
+};
 
 const toMessage = (r: MsgRow): ChatMessage => ({
   id: r.id,
@@ -143,11 +151,13 @@ const toMessage = (r: MsgRow): ChatMessage => ({
   userId: r.user_id,
   nick: r.nick ?? 'Удалённый аккаунт',
   role: r.role ? role(r.role) : null,
+  avatar: r.avatar_path ? imageUrl(r.avatar_path) : null,
+  frame: r.frame,
 });
 
 export async function getRecentMessages(limit = 60): Promise<ChatMessage[]> {
   const rows = await db()<MsgRow[]>`
-    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role
+    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role, u.avatar_path, u.frame
     from messages m left join users u on u.id = m.user_id
     order by m.id desc limit ${limit}`;
   return rows.reverse().map(toMessage);
@@ -155,7 +165,7 @@ export async function getRecentMessages(limit = 60): Promise<ChatMessage[]> {
 
 export async function getMessagesAfter(afterId: number): Promise<ChatMessage[]> {
   const rows = await db()<MsgRow[]>`
-    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role
+    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role, u.avatar_path, u.frame
     from messages m left join users u on u.id = m.user_id
     where m.id > ${afterId}
     order by m.id asc limit 100`;
@@ -164,7 +174,7 @@ export async function getMessagesAfter(afterId: number): Promise<ChatMessage[]> 
 
 // ───────── Видео ─────────
 
-export async function getVideos(viewer: { id: number; role: Role }): Promise<VideoItem[]> {
+export async function getVideos(viewer: { id: number; staffLevel: number }): Promise<VideoItem[]> {
   const rows = await db()<{
     id: number; title: string; url: string; platform: Platform; kind: VideoKind;
     external_id: string | null; user_id: number | null; nick: string | null;
@@ -181,7 +191,7 @@ export async function getVideos(viewer: { id: number; role: Role }): Promise<Vid
     embed: embedUrl(r.platform, r.external_id),
     thumb: thumbUrl(r.platform, r.external_id),
     authorNick: r.nick,
-    canDelete: viewer.role === 'admin' || r.user_id === viewer.id,
+    canDelete: can(viewer.staffLevel, 'deleteContent') || r.user_id === viewer.id,
   }));
 }
 
@@ -196,24 +206,115 @@ export async function getCounts() {
   return r ?? { accounts: 0, members: 0, videos: 0, arrests: 0 };
 }
 
-export type AccountRow = Person & { canPublishVideo: boolean; createdLabel: string };
+export type AccountRow = Person & {
+  staffLevel: number;
+  canPublishVideo: boolean;
+  createdLabel: string;
+  email: string;
+  emailVerified: boolean;
+  banned: boolean;
+  banReason: string | null;
+};
 
-export async function getAccounts(): Promise<AccountRow[]> {
-  const rows = await db()<{ id: number; nick: string; role: string; can_publish_video: boolean; created_at: Date }[]>`
-    select id, nick, role, can_publish_video, created_at
+/** Список аккаунтов для админки. Почту полностью видят Head Admin и выше, остальные — частично. */
+export async function getAccounts(viewerLevel: number): Promise<AccountRow[]> {
+  const rows = await db()<{
+    id: number; nick: string; role: string; staff_level: number; can_publish_video: boolean; created_at: Date;
+    email: string | null; email_verified_at: Date | null; banned_at: Date | null; ban_reason: string | null; avatar_path: string | null;
+  }[]>`
+    select id, nick, role, staff_level, can_publish_video, created_at, email, email_verified_at, banned_at, ban_reason, avatar_path
     from users
-    order by array_position(${ROLES as unknown as string[]}::text[], role), lower(nick)`;
+    order by banned_at is not null, staff_level desc, array_position(${ROLES as unknown as string[]}::text[], role), lower(nick)`;
   return rows.map((r) => ({
-    id: r.id, nick: r.nick, role: role(r.role), canPublishVideo: r.can_publish_video,
+    id: r.id, nick: r.nick, role: role(r.role), staffLevel: r.staff_level, canPublishVideo: r.can_publish_video,
     createdLabel: fmtDayTime(r.created_at),
+    email: viewerLevel >= 6 ? (r.email ?? '') : maskEmail(r.email),
+    emailVerified: r.email_verified_at !== null,
+    banned: r.banned_at !== null, banReason: r.ban_reason,
+    avatar: r.avatar_path ? imageUrl(r.avatar_path) : null,
   }));
 }
 
-export type FlatNode = { id: number; nick: string; role: Role; parentId: number | null; position: number };
+/** Аккаунты для привязки к древу. */
+export async function getAccountChoices(): Promise<{ id: number; nick: string; role: Role }[]> {
+  const rows = await db()<{ id: number; nick: string; role: string }[]>`
+    select id, nick, role from users where banned_at is null order by lower(nick)`;
+  return rows.map((r) => ({ id: r.id, nick: r.nick, role: role(r.role) }));
+}
 
-export async function getFlatTree(): Promise<FlatNode[]> {
-  const rows = await db()<{ id: number; nick: string; role: string; parent_id: number | null; position: number }[]>`
-    select id, nick, role, parent_id, position from tree_nodes
-    order by array_position(${ROLES as unknown as string[]}::text[], role), position, id`;
-  return rows.map((r) => ({ id: r.id, nick: r.nick, role: role(r.role), parentId: r.parent_id, position: r.position }));
+// ───────── Профиль ─────────
+
+export type Profile = Person & Stats & {
+  staffLevel: number;
+  frame: Frame;
+  gameName: string | null;
+  staticId: string | null;
+  mainServer: string | null;
+  discord: string | null;
+  bio: string | null;
+  joined: string;
+  level: number;
+  /** Должность в «Составе», если человек привязан к ветке. */
+  title: string | null;
+};
+
+/** Профиль по нику (без учёта регистра) или по id. Забаненных не показываем. */
+export async function getProfile(by: { nick: string } | { id: number }): Promise<Profile | null> {
+  const where = 'nick' in by ? db()`lower(u.nick) = lower(${by.nick})` : db()`u.id = ${by.id}`;
+  const [r] = await db()<{
+    id: number; nick: string; role: string; staff_level: number; avatar_path: string | null; frame: string;
+    game_name: string | null; static_id: string | null; main_server: string | null; discord: string | null;
+    bio: string | null; created_at: Date; arrests: number | null; videos: number | null; events: number | null;
+    xp: number | null; title: string | null;
+  }[]>`
+    select u.id, u.nick, u.role, u.staff_level, u.avatar_path, u.frame, u.game_name, u.static_id, u.main_server,
+           u.discord, u.bio, u.created_at, s.arrests, s.videos, s.events, s.xp,
+           (select t.title from tree_nodes t where t.user_id = u.id order by t.id limit 1) as title
+    from users u left join user_stats s on s.user_id = u.id
+    where ${where} and u.banned_at is null`;
+  if (!r) return null;
+  const xp = r.xp ?? 0;
+  return {
+    id: r.id, nick: r.nick, role: role(r.role), staffLevel: r.staff_level,
+    avatar: r.avatar_path ? imageUrl(r.avatar_path) : null, frame: isFrame(r.frame) ? r.frame : 'silver',
+    gameName: r.game_name, staticId: r.static_id, mainServer: r.main_server, discord: r.discord, bio: r.bio,
+    joined: fmtLong(r.created_at), arrests: r.arrests ?? 0, videos: r.videos ?? 0, events: r.events ?? 0, xp,
+    level: levelInfo(xp).level, title: r.title,
+  };
+}
+
+// ───────── Чёрный список ─────────
+
+export type BlacklistEntry = {
+  id: number;
+  server: string;
+  name: string;
+  staticId: string | null;
+  reason: string;
+  proofUrl: string | null;
+  addedBy: string | null;
+  addedById: number | null;
+  date: string;
+};
+
+/** Записи ЧС одного сервера или всех сразу (server = null). */
+export async function getBlacklist(server: string | null): Promise<BlacklistEntry[]> {
+  const rows = await db()<{
+    id: number; server: string; name: string; static_id: string | null; reason: string; proof_url: string | null;
+    added_by: number | null; nick: string | null; created_at: Date;
+  }[]>`
+    select b.id, b.server, b.name, b.static_id, b.reason, b.proof_url, b.added_by, u.nick, b.created_at
+    from blacklist b left join users u on u.id = b.added_by
+    where ${server === null ? db()`true` : db()`b.server = ${server}`}
+    order by b.id desc
+    limit 2000`;
+  return rows.map((r) => ({
+    id: r.id, server: r.server, name: r.name, staticId: r.static_id, reason: r.reason, proofUrl: r.proof_url,
+    addedBy: r.nick, addedById: r.added_by, date: fmtDayTime(r.created_at),
+  }));
+}
+
+export async function getBlacklistCounts(): Promise<Record<string, number>> {
+  const rows = await db()<{ server: string; n: number }[]>`select server, count(*)::int as n from blacklist group by server`;
+  return Object.fromEntries(rows.map((r) => [r.server, r.n]));
 }

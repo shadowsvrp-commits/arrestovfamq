@@ -1,10 +1,11 @@
 'use client';
 
-import { ArrowLeft, Eye, EyeOff, LogIn, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, LogIn, MailCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { login, register } from '@/app/actions/auth';
 import { LogoMark } from '@/components/Logo';
+import { keepValues } from '@/lib/form-client';
 
 /** addingTo — ник текущего аккаунта, если человек добавляет ещё один аккаунт на устройство. */
 export function AuthForm({ next, addingTo }: { next: string; addingTo: string | null }) {
@@ -16,10 +17,58 @@ export function AuthForm({ next, addingTo }: { next: string; addingTo: string | 
   const isLogin = mode === 'login';
   const state = isLogin ? loginState : regState;
   const pending = isLogin ? loginPending : regPending;
+  const [edit, setEdit] = useState(0);
+  const codeStep = !isLogin && regState?.step === 'code' && regState.token && edit < 1;
+
+  if (codeStep) {
+    return (
+      <div className="panel panel--pad">
+        <form onSubmit={keepValues(regAction)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="auth__logo"><MailCheck size={64} strokeWidth={1.6} aria-hidden="true" /></div>
+          <h1 className="h-page" style={{ textAlign: 'center' }}>Код из письма</h1>
+          <p className="auth-note">
+            <span>
+              Отправили 6 цифр на <b>{regState.email}</b>. Письмо может прийти через минуту; проверьте «Спам».
+            </span>
+          </p>
+          <input type="hidden" name="step" value="code" />
+          <input type="hidden" name="token" value={regState.token} />
+          <input type="hidden" name="email" value={regState.email} />
+          <label className="field">
+            <span className="field__label">Код</span>
+            <input
+              className="input input--big"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]{6,7}"
+              maxLength={7}
+              required
+              autoFocus
+              placeholder="000000"
+            />
+          </label>
+          <p className="form-error" role="alert">{regState.error ?? ''}</p>
+          <button type="submit" className="btn btn--accent btn--block" disabled={regPending}>
+            <UserPlus size={18} /> {regPending ? 'Секунду…' : 'Подтвердить'}
+          </button>
+          <button type="button" className="link-btn" onClick={() => setEdit((n) => n + 1)}>
+            Изменить ник или почту / отправить код заново
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="panel panel--pad">
-      <form action={isLogin ? loginAction : regAction} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <form
+        onSubmit={keepValues((fd) => {
+          setEdit(0);
+          (isLogin ? loginAction : regAction)(fd);
+        })}
+        style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+      >
         <div className="auth__logo"><LogoMark size={112} /></div>
         <h1 className="h-page" style={{ textAlign: 'center' }}>
           {addingTo ? 'Ещё аккаунт' : isLogin ? 'Вход' : 'Регистрация'}
@@ -52,6 +101,23 @@ export function AuthForm({ next, addingTo }: { next: string; addingTo: string | 
             placeholder="Name_Surname"
           />
         </label>
+        {!isLogin && (
+          <label className="field">
+            <span className="field__label">Почта</span>
+            <input
+              className="input"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="off"
+              spellCheck={false}
+              required
+              maxLength={254}
+              placeholder="name@gmail.com"
+            />
+          </label>
+        )}
         <label className="field">
           <span className="field__label">Пароль</span>
           <div className="pass">
@@ -69,7 +135,11 @@ export function AuthForm({ next, addingTo }: { next: string; addingTo: string | 
             </button>
           </div>
         </label>
-        {!isLogin && <p className="small muted">Ник латиницей, как в игре. Пароль — от 8 символов.</p>}
+        {!isLogin && (
+          <p className="small muted">
+            Ник латиницей, как в игре. Пароль — от 8 символов. На одну почту — один аккаунт: на неё придёт код.
+          </p>
+        )}
         <p className="form-error" role="alert">{state?.error ?? ''}</p>
         <button type="submit" className="btn btn--accent btn--block" disabled={pending}>
           {isLogin ? <LogIn size={18} /> : <UserPlus size={18} />}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, EyeOff, KeyRound, LogOut, UserPlus, Users, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogOut, UserPen, UserPlus, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { changePassword, logout, logoutAll } from '@/app/actions/auth';
@@ -9,10 +9,19 @@ import type { Role } from '@/lib/roles';
 import { Avatar } from './Avatar';
 import { RolePill } from './RolePill';
 import { SavedAccounts } from './SavedAccounts';
+import { keepValues } from '@/lib/form-client';
 
-type Props = { nick: string; role: Role; level: number | null; saved: SavedAccount[]; variant: 'card' | 'compact' };
+type Props = {
+  nick: string;
+  role: Role;
+  level: number | null;
+  saved: SavedAccount[];
+  variant: 'card' | 'compact';
+  avatar: string | null;
+  frame: string;
+};
 
-export function AccountMenu({ nick, role, level, saved, variant }: Props) {
+export function AccountMenu({ nick, role, level, saved, variant, avatar, frame }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'menu' | 'password'>('menu');
   const open = (m: 'menu' | 'password') => {
@@ -25,7 +34,7 @@ export function AccountMenu({ nick, role, level, saved, variant }: Props) {
       {variant === 'card' ? (
         <div className="me-card">
           <div className="me-card__top">
-            <Avatar nick={nick} role={role} size={42} />
+            <Avatar nick={nick} role={role} size={42} src={avatar} frame={frame} />
             <div style={{ minWidth: 0 }}>
               <p className="me-card__name">{nick}</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
@@ -53,7 +62,7 @@ export function AccountMenu({ nick, role, level, saved, variant }: Props) {
         </div>
       ) : (
         <button type="button" className="icon-btn" style={{ padding: 0, border: 0, background: 'none' }} aria-label="Аккаунт" onClick={() => open('menu')}>
-          <Avatar nick={nick} role={role} size={40} />
+          <Avatar nick={nick} role={role} size={40} src={avatar} frame={frame} />
         </button>
       )}
 
@@ -68,7 +77,7 @@ export function AccountMenu({ nick, role, level, saved, variant }: Props) {
           {mode === 'menu' ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Avatar nick={nick} role={role} size={52} />
+                <Avatar nick={nick} role={role} size={52} src={avatar} frame={frame} />
                 <div>
                   <p style={{ fontWeight: 800, fontSize: 18 }}>{nick}</p>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }}>
@@ -83,6 +92,9 @@ export function AccountMenu({ nick, role, level, saved, variant }: Props) {
                   <SavedAccounts accounts={saved} />
                 </div>
               )}
+              <Link href="/profile" className="btn btn--ghost btn--block" onClick={() => dialog.current?.close()}>
+                <UserPen size={18} /> Мой профиль
+              </Link>
               <Link href="/login?add=1" className="btn btn--ghost btn--block" onClick={() => dialog.current?.close()}>
                 <UserPlus size={18} /> Добавить аккаунт
               </Link>
@@ -119,7 +131,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
     }
   }, [state, onDone]);
   return (
-    <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <form onSubmit={keepValues(action)} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <label className="field">
         <span className="field__label">Текущий пароль</span>
         <input className="input" name="current" type={show ? 'text' : 'password'} autoComplete="current-password" required maxLength={128} />

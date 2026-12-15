@@ -4,6 +4,9 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { db } from './db';
 import { isRole, type Role } from './roles';
+import { isStaffLevel, type StaffLevel } from './staff';
+import { imageUrl } from './storage';
+import { isFrame, type Frame } from './types';
 import { levelInfo } from './xp';
 
 const PROD = process.env.NODE_ENV === 'production';
@@ -24,7 +27,12 @@ export type CurrentUser = {
   id: number;
   nick: string;
   role: Role;
+  staffLevel: StaffLevel;
   canPublishVideo: boolean;
+  email: string | null;
+  emailVerified: boolean;
+  avatar: string | null;
+  frame: Frame;
 };
 
 export type SavedAccount = { id: number; nick: string; role: Role; level: number };
@@ -169,7 +177,7 @@ export const getSavedAccounts = cache(async (): Promise<SavedAccount[]> => {
     from sessions s
     join users u on u.id = s.user_id
     left join user_stats st on st.user_id = u.id
-    where s.token_hash = any(${hashes}) and s.expires_at > now()`;
+    where s.token_hash = any(${hashes}) and s.expires_at > now() and u.banned_at is null`;
   const me = await getCurrentUser();
   const order = new Map(hashes.map((h, i) => [h, i]));
   return rows
@@ -183,17 +191,30 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = await readToken();
   if (!token) return null;
   const hash = sha256(token);
-  const [row] = await db()<{ id: number; nick: string; role: string; can_publish_video: boolean; renew: boolean }[]>`
-    select u.id, u.nick, u.role, u.can_publish_video,
+  const [row] = await db()<{
+    id: number; nick: string; role: string; staff_level: number; can_publish_video: boolean;
+    email: string | null; email_verified_at: Date | null; avatar_path: string | null; frame: string; renew: boolean;
+  }[]>`
+    select u.id, u.nick, u.role, u.staff_level, u.can_publish_video, u.email, u.email_verified_at, u.avatar_path, u.frame,
            s.expires_at < now() + make_interval(days => ${EXTEND_WHEN_LEFT_DAYS}) as renew
     from sessions s join users u on u.id = s.user_id
-    where s.token_hash = ${hash} and s.expires_at > now()`;
+    where s.token_hash = ${hash} and s.expires_at > now() and u.banned_at is null`;
   if (!row || !isRole(row.role)) return null;
   // Пока аккаунтом пользуются, вход не слетает.
   if (row.renew) {
     await db()`update sessions set expires_at = now() + make_interval(days => ${SESSION_DAYS}) where token_hash = ${hash}`;
   }
-  return { id: row.id, nick: row.nick, role: row.role, canPublishVideo: row.can_publish_video };
+  return {
+    id: row.id,
+    nick: row.nick,
+    role: row.role,
+    staffLevel: isStaffLevel(row.staff_level) ? row.staff_level : 0,
+    canPublishVideo: row.can_publish_video,
+    email: row.email,
+    emailVerified: row.email_verified_at !== null,
+    avatar: row.avatar_path ? imageUrl(row.avatar_path) : null,
+    frame: isFrame(row.frame) ? row.frame : 'silver',
+  };
 });
 
 /** Для долгих потоков (чат): токен читаем один раз, потом периодически проверяем, жива ли сессия. */
@@ -202,6 +223,8 @@ export async function readSessionToken(): Promise<string | null> {
 }
 
 export async function isSessionAlive(token: string): Promise<boolean> {
-  const [row] = await db()`select 1 from sessions where token_hash = ${sha256(token)} and expires_at > now()`;
+  const [row] = await db()`
+    select 1 from sessions s join users u on u.id = s.user_id
+    where s.token_hash = ${sha256(token)} and s.expires_at > now() and u.banned_at is null`;
   return !!row;
 }

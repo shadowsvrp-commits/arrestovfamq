@@ -1,4 +1,5 @@
-import { getCurrentUser, isSessionAlive, readSessionToken } from '@/lib/auth';
+import { isSessionAlive, readSessionToken } from '@/lib/auth';
+import { memberOrNull } from '@/lib/guard';
 import { getMessagesAfter } from '@/lib/queries';
 
 export const runtime = 'nodejs';
@@ -13,7 +14,7 @@ const LIFETIME_MS = 240_000; // потом браузер сам перепод�
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function GET(req: Request) {
-  const me = await getCurrentUser();
+  const me = await memberOrNull();
   const token = await readSessionToken();
   if (!me || !token) return new Response('Unauthorized', { status: 401 });
 

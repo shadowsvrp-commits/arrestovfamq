@@ -1,6 +1,6 @@
 'use client';
 
-import { Clapperboard, House, MessageCircle, Network, Scale, Trophy } from 'lucide-react';
+import { Ban, Clapperboard, House, MessageCircle, Network, Scale, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -9,6 +9,7 @@ const NAV = [
   { href: '/staff', label: 'Состав', Icon: Network },
   { href: '/top', label: 'Топ', Icon: Trophy },
   { href: '/laws', label: 'Законы', Icon: Scale },
+  { href: '/blacklist', label: 'ЧС', Icon: Ban },
   { href: '/chat', label: 'Чат', Icon: MessageCircle },
   { href: '/video', label: 'Видео', Icon: Clapperboard },
 ] as const;
