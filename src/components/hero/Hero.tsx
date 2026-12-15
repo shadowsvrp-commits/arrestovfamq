@@ -45,9 +45,11 @@ export function Hero({ theme, guest, cases, launcherUrl }: Props) {
             <Suspense fallback={null}>
               <DiscordStats />
             </Suspense>
-            <li className="stat-pill">
-              <b>{nf.format(cases)}</b> {plural(cases, ['дело', 'дела', 'дел'])} в истории
-            </li>
+            {cases > 0 && (
+              <li className="stat-pill">
+                <b>{nf.format(cases)}</b> {plural(cases, ['дело', 'дела', 'дел'])} в истории
+              </li>
+            )}
           </ul>
           <div className="hero3d__actions">
             {guest && (
