@@ -26,7 +26,7 @@ npm run dev                     # http://localhost:3000
 
 ### 1. Supabase
 
-1. Создайте проект на supabase.com. Регион — **Frankfurt (eu-central-1)**: Vercel в `vercel.json` тоже настроен на Франкфурт.
+1. Создайте проект на supabase.com. Регион — **Ireland (eu-west-1)**: Vercel в `vercel.json` настроен на Дублин (`dub1`), рядом с базой. Если база в другом регионе, поменяйте `regions` в `vercel.json` на ближайший к ней.
 2. **Project Settings → Database → Connection string → Transaction pooler** (порт 6543). Скопируйте строку и подставьте в неё пароль базы. Это `DATABASE_URL`.
 3. **Project Settings → API**: `Project URL` — это `SUPABASE_URL`, ключ `service_role` (или Secret key) — это `SUPABASE_SERVICE_ROLE_KEY`.
 4. Создайте таблицы одним из способов:
