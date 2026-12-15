@@ -20,7 +20,7 @@ export function AuthForm({ next, addingTo }: { next: string; addingTo: string | 
   return (
     <div className="panel panel--pad">
       <form action={isLogin ? loginAction : regAction} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div className="auth__logo"><LogoMark size={64} /></div>
+        <div className="auth__logo"><LogoMark size={112} /></div>
         <h1 className="h-page" style={{ textAlign: 'center' }}>
           {addingTo ? 'Ещё аккаунт' : isLogin ? 'Вход' : 'Регистрация'}
         </h1>

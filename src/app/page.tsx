@@ -31,7 +31,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section className="hero" aria-label="Arrestov">
         <h1 className="sr-only">Семья Arrestov — Majestic RP. {SLOGAN.join(' ')}</h1>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/banner.jpg" alt="ARRESTOV, est. 2021" className="hero__banner" width={1432} height={410} fetchPriority="high" />
+        <img
+          src="/brand/banner-1280.webp"
+          srcSet="/brand/banner-800.webp 800w, /brand/banner-1280.webp 1280w, /brand/banner-1983.webp 1983w"
+          sizes="(min-width: 1024px) min(1088px, calc(100vw - 320px)), calc(100vw - 28px)"
+          alt="Arrestov Family. Семья. Уважение. Развитие."
+          className="hero__banner"
+          width={1983}
+          height={793}
+          fetchPriority="high"
+        />
         <PoliceTape text={SLOGAN.join(' ')} />
       </section>
 

@@ -10,11 +10,7 @@
 <body>
   <header class="bar">
     <div class="brand">
-      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
-        <defs><mask id="cut" maskUnits="userSpaceOnUse"><rect width="64" height="64" fill="#fff"/><path d="M-2 47 66 25" stroke="#000" stroke-width="3.4"/></mask></defs>
-        <path mask="url(#cut)" fill="#b9bdc5" fill-rule="evenodd" d="M25 9h12l19 47H44l-3.6-9.5H21.6L18 56H6Zm6 12.5-6.7 17.3h13.4Z"/>
-        <path fill="#f5c518" d="M52 4c.8 5.6 2.4 7.2 8 8-5.6.8-7.2 2.4-8 8-.8-5.6-2.4-7.2-8-8 5.6-.8 7.2-2.4 8-8Z"/>
-      </svg>
+      <img class="logo" src="logo.webp" alt="" width="26" height="26">
       <span class="word">ARRESTOV</span>
       <span class="tag">FAMQ</span>
     </div>
@@ -42,18 +38,16 @@
   <main class="screen">
     <section class="panel" data-screen="loading" aria-live="polite">
       <div class="pulse">
-        <svg class="logo big" viewBox="0 0 64 64" aria-hidden="true">
-          <defs><mask id="cut2" maskUnits="userSpaceOnUse"><rect width="64" height="64" fill="#fff"/><path d="M-2 47 66 25" stroke="#000" stroke-width="3.4"/></mask></defs>
-          <path mask="url(#cut2)" fill="#b9bdc5" fill-rule="evenodd" d="M25 9h12l19 47H44l-3.6-9.5H21.6L18 56H6Zm6 12.5-6.7 17.3h13.4Z"/>
-          <path fill="#f5c518" d="M52 4c.8 5.6 2.4 7.2 8 8-5.6.8-7.2 2.4-8 8-.8-5.6-2.4-7.2-8-8 5.6-.8 7.2-2.4 8-8Z"/>
-        </svg>
+        <img class="logo big" src="logo.webp" alt="" width="96" height="96">
       </div>
       <p class="muted">Подключаемся…</p>
     </section>
 
     <section class="panel" data-screen="setup">
-      <div class="tape" aria-hidden="true"></div>
-      <h1>ARRESTOV <span class="tag tag--big">FAMQ</span></h1>
+      <img class="logo hero" src="logo.webp" alt="" width="132" height="132">
+      <h1>ARRESTOV</h1>
+      <p class="divider" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M12 1c.9 6.4 2.6 8.1 11 11-8.4 2.9-10.1 4.6-11 11-.9-6.4-2.6-8.1-11-11 8.4-2.9 10.1-4.6 11-11Z"/></svg><span></span></p>
+      <p class="famq">FAMQ</p>
       <p class="slogan">Много шумишь? <b>Долго сидишь.</b></p>
       <form id="setup" class="form" novalidate>
         <label for="site">Адрес сайта семьи</label>

@@ -8,7 +8,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const BAR = 40; // высота верхней панели
-const BG = '#0A0B0F';
+const BG = '#08080A';
 const ROOT = path.join(__dirname, '..');
 const UI_FILE = path.join(ROOT, 'ui', 'index.html');
 const UI_URL = pathToFileURL(UI_FILE).href;
@@ -272,7 +272,7 @@ function createWindow() {
     backgroundColor: BG,
     icon: path.join(ROOT, 'build', 'icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: process.platform === 'darwin' ? true : { color: BG, symbolColor: '#C9CCD6', height: BAR },
+    titleBarOverlay: process.platform === 'darwin' ? true : { color: BG, symbolColor: '#C9CDD3', height: BAR },
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

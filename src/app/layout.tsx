@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Manrope, Oswald } from 'next/font/google';
+import { Cinzel, Manrope, Oswald } from 'next/font/google';
 import { headers } from 'next/headers';
 import { Shell } from '@/components/Shell';
 import { getCurrentUser, getSavedAccounts } from '@/lib/auth';
@@ -10,6 +10,8 @@ import { levelInfo } from '@/lib/xp';
 import './globals.css';
 
 const oswald = Oswald({ subsets: ['latin', 'cyrillic'], weight: ['500', '700'], variable: '--font-oswald', display: 'swap' });
+// Надпись ARRESTOV — как на баннере: классические заглавные с разрядкой (только латиница)
+const cinzel = Cinzel({ subsets: ['latin'], weight: ['700'], variable: '--font-cinzel', display: 'swap' });
 const manrope = Manrope({ subsets: ['latin', 'cyrillic'], weight: ['400', '600', '700', '800'], variable: '--font-manrope', display: 'swap' });
 
 export const metadata: Metadata = {
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0A0B0F',
+  themeColor: '#08080A',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -34,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const inLauncher = ((await headers()).get('user-agent') ?? '').includes(LAUNCHER_UA);
   const launcherUrl = inLauncher ? '' : await getLauncherUrl();
   return (
-    <html lang="ru" className={`${oswald.variable} ${manrope.variable}`} data-launcher={inLauncher || undefined}>
+    <html lang="ru" className={`${oswald.variable} ${manrope.variable} ${cinzel.variable}`} data-launcher={inLauncher || undefined}>
       <body>
         <Shell user={user} level={level} saved={saved} launcherUrl={launcherUrl} inLauncher={inLauncher}>
           {children}
