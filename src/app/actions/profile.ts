@@ -11,7 +11,7 @@ import { cleanLine } from '@/lib/text';
 import { isFrame } from '@/lib/types';
 import type { FormState } from './auth';
 
-const GAME_NAME_RE = /^[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё _'-]{1,31}$/;
+const GAME_NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _.'-]{0,31}$/u;
 
 /** Многострочный текст: без управляющих символов, не больше двух переводов строки подряд. */
 function cleanText(v: unknown, max: number): string {
@@ -35,16 +35,17 @@ export async function saveProfile(_prev: FormState, form: FormData): Promise<For
   const bio = cleanText(form.get('bio'), 300);
   const frame = String(form.get('frame') ?? 'silver');
 
-  if (gameName && !GAME_NAME_RE.test(gameName)) return { error: 'Имя в игре: буквы, пробел или _, до 32 символов' };
+  if (gameName && !GAME_NAME_RE.test(gameName)) return { error: 'Имя: буквы, цифры, пробел, _ или -, до 32 символов' };
   if (staticId && !/^\d{1,7}$/.test(staticId)) return { error: 'Статик — от 1 до 7 цифр' };
   if (server && !isServer(server)) return { error: 'Выберите сервер из списка' };
   if (discord.length > 40) return { error: 'Discord — до 40 символов' };
   if (bio.length > 300) return { error: 'О себе — до 300 символов' };
   if (!isFrame(frame)) return { error: 'Выберите рамку' };
 
+  // Если Discord привязан, ник в нём берётся из привязки и вручную не меняется.
   await db()`
     update users set game_name = ${gameName || null}, static_id = ${staticId || null}, main_server = ${server || null},
-      discord = ${discord || null}, bio = ${bio || null}, frame = ${frame}
+      discord = case when discord_id is null then ${discord || null} else discord end, bio = ${bio || null}, frame = ${frame}
     where id = ${me.id}`;
   revalidatePath('/', 'layout');
   return { ok: 'Профиль сохранён' };
@@ -120,4 +121,16 @@ export async function confirmEmailCode(_prev: EmailState, form: FormData): Promi
   }
   revalidatePath('/', 'layout');
   return { ok: 'Почта подтверждена' };
+}
+
+// ───────── Discord ─────────
+
+export async function unlinkDiscord(): Promise<{ ok: boolean }> {
+  const me = await getCurrentUser();
+  if (!me) return { ok: false };
+  await db()`
+    update users set discord_id = null, discord_username = null, discord_name = null, discord_linked_at = null
+    where id = ${me.id}`;
+  revalidatePath('/', 'layout');
+  return { ok: true };
 }

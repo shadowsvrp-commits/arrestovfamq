@@ -1494,3 +1494,21 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
   .topbar__actions .icon-btn { width: 40px; height: 40px; }
   .topbar__actions .avatar { --size: 38px !important; }
 }
+
+/* ───────── Discord ───────── */
+.btn--discord { background: var(--discord); border-color: var(--discord); color: #fff; }
+.btn--discord:hover:not(:disabled) { filter: brightness(1.08); }
+.discord-card .email-card__now > svg { color: #8b94ff; }
+.discord-card__form { display: flex; flex-direction: column; gap: 12px; }
+.discord-card__opts { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: #d5d8de; margin: 0; }
+.steps { list-style: decimal; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.steps li { display: list-item; }
+.copy-line { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px dashed var(--line-2); border-radius: var(--radius-sm); background: var(--bg); }
+.copy-line code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 13px; }
+.copy-line .icon-btn { width: 36px; height: 36px; }
+.pcard__dc { display: inline-flex; align-items: center; gap: 5px; }
+.pcard__dc svg { color: #8b94ff; }
+.pcard__facts dt svg { flex: none; }
+.acc-dc { display: inline-flex; align-items: center; gap: 4px; }

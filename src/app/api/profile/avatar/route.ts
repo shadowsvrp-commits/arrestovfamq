@@ -1,11 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
-import sharp from 'sharp';
 import { getCurrentUser } from '@/lib/auth';
-import { db } from '@/lib/db';
+import { setAvatar } from '@/lib/avatar';
 import { hit, retryAfter } from '@/lib/rate-limit';
 import { isSameOrigin } from '@/lib/request';
-import { imageUrl, putImage, removeImage } from '@/lib/storage';
+import { imageUrl } from '@/lib/storage';
 
 export const runtime = 'nodejs';
 
@@ -32,27 +30,9 @@ export async function POST(req: Request) {
   if (file.size > MAX_BYTES) return fail('Фото больше 4 МБ', 413);
   if (!TYPES.has(file.type)) return fail('Только картинки: JPG, PNG или WebP');
 
-  let webp: Buffer;
-  try {
-    const img = sharp(Buffer.from(await file.arrayBuffer()), { failOn: 'error', limitInputPixels: 50_000_000 });
-    const meta = await img.metadata();
-    if (!meta.format || !['jpeg', 'png', 'webp'].includes(meta.format)) return fail('Файл не похож на картинку');
-    webp = await img.rotate().resize(320, 320, { fit: 'cover', position: 'attention' }).webp({ quality: 84 }).toBuffer();
-  } catch {
-    return fail('Файл не похож на картинку');
-  }
-
-  const name = `av-${randomUUID()}.webp`;
-  try {
-    await putImage(name, webp);
-  } catch {
-    return fail('Не удалось сохранить фото, попробуйте ещё раз', 502);
-  }
-  const [old] = await db()<{ avatar_path: string | null }[]>`
-    update users u set avatar_path = ${name} from (select avatar_path from users where id = ${me.id}) prev
-    where u.id = ${me.id} returning prev.avatar_path`;
-  if (old?.avatar_path) await removeImage(old.avatar_path).catch(() => {});
+  const res = await setAvatar(me.id, Buffer.from(await file.arrayBuffer()));
+  if ('error' in res) return fail(res.error, res.error.startsWith('Не удалось') ? 502 : 400);
   await hit(bucket);
   revalidatePath('/', 'layout');
-  return Response.json({ ok: true, url: imageUrl(name) });
+  return Response.json({ ok: true, url: imageUrl(res.name) });
 }

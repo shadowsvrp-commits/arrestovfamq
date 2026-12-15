@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMemo, useState, useTransition } from 'react';
 import { banUser, resetPassword, setStaffLevel, setUserRole, setVideoAccess, unbanUser } from '@/app/actions/admin';
 import { Avatar } from '@/components/Avatar';
+import { DiscordIcon } from '@/components/BrandIcons';
 import { StaffBadge } from '@/components/StaffBadge';
 import type { AccountRow } from '@/lib/queries';
 import { ROLE_LABEL, ROLES } from '@/lib/roles';
@@ -29,7 +30,7 @@ export function AccountsPanel({ accounts, me }: { accounts: AccountRow[]; me: Me
       if (filter === 'staff' && a.staffLevel < 1) return false;
       if (filter === 'banned' && !a.banned) return false;
       if (filter === 'noemail' && a.email) return false;
-      return !s || a.nick.toLowerCase().includes(s) || a.email.toLowerCase().includes(s);
+      return !s || a.nick.toLowerCase().includes(s) || a.email.toLowerCase().includes(s) || !!a.discord?.toLowerCase().includes(s);
     });
   }, [accounts, q, filter]);
 
@@ -40,7 +41,7 @@ export function AccountsPanel({ accounts, me }: { accounts: AccountRow[]; me: Me
         <span className="sr-only">Поиск по нику или почте</span>
         <div style={{ position: 'relative' }}>
           <Search size={18} style={{ position: 'absolute', left: 14, top: 15, color: 'var(--muted)' }} aria-hidden="true" />
-          <input className="input" style={{ paddingLeft: 42 }} placeholder="Ник или почта" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input" style={{ paddingLeft: 42 }} placeholder="Ник, почта или Discord" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </label>
       <div className="code-chips" role="group" aria-label="Фильтр">
@@ -101,6 +102,7 @@ function AccountItem({ a, me }: { a: AccountRow; me: Me }) {
             ) : (
               <span>без почты</span>
             )}
+            {a.discord && <span className="acc-dc"><DiscordIcon size={13} /> {a.discord}</span>}
             <span>· с {a.createdLabel}</span>
           </p>
           {a.banned && <p className="acc-ban"><Ban size={14} aria-hidden="true" /> Заблокирован: {a.banReason}</p>}

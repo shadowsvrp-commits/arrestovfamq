@@ -214,6 +214,7 @@ export type AccountRow = Person & {
   emailVerified: boolean;
   banned: boolean;
   banReason: string | null;
+  discord: string | null;
 };
 
 /** Список аккаунтов для админки. Почту полностью видят Head Admin и выше, остальные — частично. */
@@ -221,8 +222,10 @@ export async function getAccounts(viewerLevel: number): Promise<AccountRow[]> {
   const rows = await db()<{
     id: number; nick: string; role: string; staff_level: number; can_publish_video: boolean; created_at: Date;
     email: string | null; email_verified_at: Date | null; banned_at: Date | null; ban_reason: string | null; avatar_path: string | null;
+    discord_username: string | null;
   }[]>`
-    select id, nick, role, staff_level, can_publish_video, created_at, email, email_verified_at, banned_at, ban_reason, avatar_path
+    select id, nick, role, staff_level, can_publish_video, created_at, email, email_verified_at, banned_at, ban_reason, avatar_path,
+           discord_username
     from users
     order by banned_at is not null, staff_level desc, array_position(${ROLES as unknown as string[]}::text[], role), lower(nick)`;
   return rows.map((r) => ({
@@ -232,6 +235,7 @@ export async function getAccounts(viewerLevel: number): Promise<AccountRow[]> {
     emailVerified: r.email_verified_at !== null,
     banned: r.banned_at !== null, banReason: r.ban_reason,
     avatar: r.avatar_path ? imageUrl(r.avatar_path) : null,
+    discord: r.discord_username,
   }));
 }
 
@@ -256,6 +260,8 @@ export type Profile = Person & Stats & {
   level: number;
   /** Должность в «Составе», если человек привязан к ветке. */
   title: string | null;
+  /** Привязанный Discord (подтверждён через вход в Discord). */
+  discordLinked: { username: string; name: string | null } | null;
 };
 
 /** Профиль по нику (без учёта регистра) или по id. Забаненных не показываем. */
@@ -265,10 +271,10 @@ export async function getProfile(by: { nick: string } | { id: number }): Promise
     id: number; nick: string; role: string; staff_level: number; avatar_path: string | null; frame: string;
     game_name: string | null; static_id: string | null; main_server: string | null; discord: string | null;
     bio: string | null; created_at: Date; arrests: number | null; videos: number | null; events: number | null;
-    xp: number | null; title: string | null;
+    xp: number | null; title: string | null; discord_username: string | null; discord_name: string | null;
   }[]>`
     select u.id, u.nick, u.role, u.staff_level, u.avatar_path, u.frame, u.game_name, u.static_id, u.main_server,
-           u.discord, u.bio, u.created_at, s.arrests, s.videos, s.events, s.xp,
+           u.discord, u.bio, u.created_at, s.arrests, s.videos, s.events, s.xp, u.discord_username, u.discord_name,
            (select t.title from tree_nodes t where t.user_id = u.id order by t.id limit 1) as title
     from users u left join user_stats s on s.user_id = u.id
     where ${where} and u.banned_at is null`;
@@ -280,6 +286,7 @@ export async function getProfile(by: { nick: string } | { id: number }): Promise
     gameName: r.game_name, staticId: r.static_id, mainServer: r.main_server, discord: r.discord, bio: r.bio,
     joined: fmtLong(r.created_at), arrests: r.arrests ?? 0, videos: r.videos ?? 0, events: r.events ?? 0, xp,
     level: levelInfo(xp).level, title: r.title,
+    discordLinked: r.discord_username ? { username: r.discord_username, name: r.discord_name } : null,
   };
 }
 

@@ -3,6 +3,7 @@
 import { randomInt } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
+import { isClientId } from '@/lib/discord';
 import { encryptSecret, parseEmail, sendMail } from '@/lib/email';
 import { fromMskInput } from '@/lib/format';
 import { staffWith } from '@/lib/guard';
@@ -236,4 +237,38 @@ export async function sendTestMail(): Promise<{ ok: true; to: string } | { ok: f
     const msg = e instanceof Error ? e.message : '';
     return { ok: false, error: `Не отправилось${msg ? `: ${msg.slice(0, 160)}` : ''}` };
   }
+}
+
+/** Приложение Discord для привязки аккаунтов. Секрет хранится зашифрованным и обратно не показывается. */
+export async function saveDiscordSettings(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await staffWith('settings');
+  if (!me) return { error: 'Нет доступа' };
+  const clientId = cleanLine(form.get('client_id'), 25);
+  const secret = String(form.get('client_secret') ?? '').trim();
+  if (!isClientId(clientId)) return { error: 'Client ID — это число из 17–20 цифр (OAuth2 → Client ID)' };
+  if (secret.length > 200 || /\s/.test(secret)) return { error: 'Похоже, секрет скопирован с ошибкой' };
+  const [had] = await db()<{ n: number }[]>`select count(*)::int as n from settings where key = 'discord_client_secret'`;
+  if (!secret && !had?.n) return { error: 'Вставьте Client Secret' };
+  await db()`
+    insert into settings (key, value) values ('discord_client_id', ${clientId})
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  if (secret) {
+    const box = encryptSecret(secret);
+    if (!box) return { error: 'На сервере не задан APP_SECRET — секрет негде безопасно хранить' };
+    await db()`
+      insert into settings (key, value) values ('discord_client_secret', ${box})
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  revalidatePath('/admin');
+  revalidatePath('/profile');
+  return { ok: 'Сохранено. Проверьте: «Мой профиль» → «Привязать Discord».' };
+}
+
+export async function clearDiscordSettings(): Promise<Res> {
+  const me = await staffWith('settings');
+  if (!me) return DENIED;
+  await db()`delete from settings where key in ('discord_client_id', 'discord_client_secret')`;
+  revalidatePath('/admin');
+  revalidatePath('/profile');
+  return { ok: true };
 }

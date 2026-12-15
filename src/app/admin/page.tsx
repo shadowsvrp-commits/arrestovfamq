@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AccountsPanel } from '@/components/admin/AccountsPanel';
 import { BanEmailForm } from '@/components/admin/BanEmailForm';
+import { DiscordForm } from '@/components/admin/DiscordForm';
 import { EventForm } from '@/components/admin/EventForm';
 import { LauncherForm } from '@/components/admin/LauncherForm';
 import { LawsAdmin } from '@/components/admin/LawsAdmin';
@@ -11,6 +12,7 @@ import { MailForm } from '@/components/admin/MailForm';
 import { StaffMatrix } from '@/components/admin/StaffMatrix';
 import { StaffBadge } from '@/components/StaffBadge';
 import { getCurrentUser } from '@/lib/auth';
+import { getDiscordSettings, redirectUri, siteOrigin } from '@/lib/discord';
 import { getMailSettings, hasAppSecret } from '@/lib/email';
 import { fmtDayTime, toMskInput } from '@/lib/format';
 import { getAllLawDocs } from '@/lib/laws';
@@ -26,13 +28,15 @@ export default async function AdminPage() {
   if (!me || !can(me.staffLevel, 'panel')) notFound();
   const lvl = me.staffLevel;
 
-  const [counts, accounts, event, launcherUrl, lawDocs, mail] = await Promise.all([
+  const [counts, accounts, event, launcherUrl, lawDocs, mail, dc, origin] = await Promise.all([
     getCounts(),
     getAccounts(lvl),
     getCurrentEvent(null),
     can(lvl, 'settings') ? getLauncherUrl() : '',
     can(lvl, 'laws') ? getAllLawDocs() : [],
     can(lvl, 'settings') ? getMailSettings() : null,
+    can(lvl, 'settings') ? getDiscordSettings() : null,
+    siteOrigin(),
   ]);
   const defaultWhen = toMskInput(event ? event.startsAt : new Date(Date.now() + 86400_000));
 
@@ -69,6 +73,7 @@ export default async function AdminPage() {
         <div className="admin-col">
           {can(lvl, 'ban') && <BanEmailForm />}
           {mail && <MailForm s={mail} secretOk={hasAppSecret()} devMode={!!process.env.MAIL_DEV_DIR} />}
+          {dc && <DiscordForm clientId={dc.clientId} hasSecret={dc.hasSecret} redirect={redirectUri(origin)} secretOk={hasAppSecret()} />}
           {can(lvl, 'settings') && <LauncherForm url={launcherUrl} />}
         </div>
       </div>

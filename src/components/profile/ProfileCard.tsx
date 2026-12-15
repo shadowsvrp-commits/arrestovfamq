@@ -1,4 +1,5 @@
-import { Calendar, Hash, MessageCircle, Server } from 'lucide-react';
+import { BadgeCheck, Calendar, Hash, MessageCircle, Server } from 'lucide-react';
+import { DiscordIcon } from '@/components/BrandIcons';
 import { Avatar } from '@/components/Avatar';
 import { RolePill } from '@/components/RolePill';
 import { StaffBadge } from '@/components/StaffBadge';
@@ -33,8 +34,13 @@ export function ProfileCard({ p, children }: { p: Profile; children?: React.Reac
         {p.staticId && (
           <div><dt><Hash size={15} aria-hidden="true" /> Статик</dt><dd className="mono">{p.staticId}</dd></div>
         )}
-        {p.discord && (
-          <div><dt><MessageCircle size={15} aria-hidden="true" /> Discord</dt><dd>{p.discord}</dd></div>
+        {p.discordLinked ? (
+          <div>
+            <dt><DiscordIcon size={15} /> Discord</dt>
+            <dd className="pcard__dc" title="Привязан через Discord">@{p.discordLinked.username} <BadgeCheck size={15} aria-label="подтверждён" /></dd>
+          </div>
+        ) : (
+          p.discord && <div><dt><MessageCircle size={15} aria-hidden="true" /> Discord</dt><dd>{p.discord}</dd></div>
         )}
         <div><dt><Calendar size={15} aria-hidden="true" /> На сайте с</dt><dd>{p.joined}</dd></div>
       </dl>

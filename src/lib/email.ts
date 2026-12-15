@@ -83,7 +83,7 @@ export function encryptSecret(plain: string): string | null {
   return ['v1', iv.toString('base64url'), c.getAuthTag().toString('base64url'), body.toString('base64url')].join('.');
 }
 
-function decryptSecret(box: string): string | null {
+export function decryptSecret(box: string): string | null {
   const k = key();
   const [v, iv, tag, body] = box.split('.');
   if (!k || v !== 'v1' || !iv || !tag || !body) return null;

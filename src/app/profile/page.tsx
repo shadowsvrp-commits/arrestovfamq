@@ -2,20 +2,30 @@ import { ExternalLink, MailWarning } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { DiscordCard } from '@/components/profile/DiscordCard';
 import { EmailCard } from '@/components/profile/EmailCard';
 import { ProfileCard } from '@/components/profile/ProfileCard';
 import { ProfileEditor } from '@/components/profile/ProfileEditor';
 import { getCurrentUser } from '@/lib/auth';
+import { discordReady } from '@/lib/discord';
 import { mailReady } from '@/lib/email';
 import { needsEmail } from '@/lib/guard';
 import { getProfile } from '@/lib/queries';
 
 export const metadata: Metadata = { title: 'Мой профиль', robots: { index: false } };
 
-export default async function ProfilePage() {
+type Search = Promise<{ discord?: string }>;
+
+export default async function ProfilePage({ searchParams }: { searchParams: Search }) {
   const me = await getCurrentUser();
   if (!me) redirect('/login?next=%2Fprofile');
-  const [p, ready, need] = await Promise.all([getProfile({ id: me.id }), mailReady(), needsEmail(me)]);
+  const [p, ready, need, dcReady, { discord }] = await Promise.all([
+    getProfile({ id: me.id }),
+    mailReady(),
+    needsEmail(me),
+    discordReady(),
+    searchParams,
+  ]);
   if (!p) redirect('/login?next=%2Fprofile');
 
   return (
@@ -46,6 +56,7 @@ export default async function ProfilePage() {
         </div>
         <div className="profile-grid__main">
           <EmailCard email={me.email} verified={me.emailVerified} mailReady={ready} need={need} />
+          <DiscordCard linked={p.discordLinked} ready={dcReady} status={typeof discord === 'string' ? discord : null} />
           <ProfileEditor
             nick={p.nick}
             avatar={p.avatar ?? null}
@@ -54,6 +65,7 @@ export default async function ProfilePage() {
             staticId={p.staticId}
             mainServer={p.mainServer}
             discord={p.discord}
+            discordLinked={!!p.discordLinked}
             bio={p.bio}
           />
         </div>
