@@ -109,7 +109,7 @@ button { cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
 .brand__word { font-family: var(--brand); font-weight: 700; font-size: 19px; letter-spacing: .14em; line-height: 1; }
 
-.tabs { display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabs-h); border-top: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(6, 1fr); height: var(--tabs-h); border-top: 1px solid var(--line); }
 .tab {
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -1034,3 +1034,151 @@ body { background: radial-gradient(1100px 520px at 70% -10%, rgba(255, 255, 255,
 .cta:hover, .saved__btn:hover { border-color: #8d9199; }
 .timer__cell { border-top-color: #c9cdd3; }
 .node--root { border-color: #c9cdd3; }
+
+/* ───────────────── Законы и постановления ───────────────── */
+.subtabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: -8px; }
+.subtabs::-webkit-scrollbar { display: none; }
+.subtabs a {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  min-height: 42px; padding: 0 16px;
+  border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+  font-weight: 800; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+}
+.subtabs a:hover { color: var(--text); }
+.subtabs a[aria-current='page'] { background: var(--chrome); border-color: #f4f5f7; color: var(--accent-ink); }
+
+.ulink { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.ulink:hover { text-decoration-color: currentColor; }
+button.ulink { border: 0; background: none; padding: 0; display: inline-flex; align-items: center; gap: 6px; }
+
+.lawbook { display: flex; flex-direction: column; gap: 14px; }
+.lawbook__bar { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) {
+  .lawbook__bar { grid-template-columns: 220px minmax(0, 1fr); }
+  .lawbook__codes { grid-column: 1 / -1; }
+}
+.search { position: relative; display: block; }
+.search .input { padding-left: 44px; padding-right: 44px; }
+.search .input::-webkit-search-cancel-button { display: none; }
+.search__icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search__clear {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 40px; height: 40px;
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted);
+}
+.search__clear:hover { color: var(--text); }
+.code-chip {
+  min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--line-2); border-radius: 999px; background: var(--bg);
+  font-family: var(--head); font-weight: 700; font-size: 15px; letter-spacing: .04em; color: var(--muted);
+}
+.code-chip:hover { color: var(--text); }
+.code-chip[aria-pressed='true'] { background: var(--chrome); border-color: #f4f5f7; color: var(--accent-ink); }
+
+.law-note {
+  padding: 10px 14px; border-left: 3px solid var(--accent);
+  background: var(--panel); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--muted);
+}
+.law-note b { color: var(--text); }
+
+.codes-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.code-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 16px; text-align: left; border-radius: var(--radius-sm);
+  transition: border-color .15s, transform .1s;
+}
+.code-card:hover { border-color: var(--line-2); }
+.code-card:active { transform: scale(.99); }
+.code-card__code {
+  padding: 2px 10px; background: var(--chrome); color: var(--accent-ink);
+  font-family: var(--head); font-weight: 700; font-size: 18px; letter-spacing: .04em;
+  transform: rotate(-1.5deg); box-shadow: 3px 3px 0 #000;
+}
+.code-card__name { font-weight: 800; line-height: 1.3; }
+
+.laws { display: flex; flex-direction: column; gap: 10px; }
+.law-chapter {
+  margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+  font-family: var(--head); font-weight: 700; font-size: 17px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted);
+}
+.law { padding: 14px 16px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px; }
+.law__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.law__num {
+  font-family: var(--head); font-size: 15px; letter-spacing: .05em; color: var(--muted); text-transform: uppercase;
+}
+.law__num b { font-size: 20px; color: var(--text); margin-left: 4px; }
+.law__copy { width: 38px; height: 38px; }
+.law__title { font-size: 16px; font-weight: 800; line-height: 1.35; }
+.law__body { display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; line-height: 1.55; color: #d6d8dc; overflow-wrap: anywhere; }
+.law__body--cut { max-height: 10.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.law__part { color: var(--text); }
+.law__pen { padding: 6px 10px; border-radius: var(--radius-sm); background: var(--panel-2); color: var(--text); }
+.law__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; }
+.law__chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.law mark { background: rgba(230, 232, 236, .22); color: #fff; border-radius: 3px; padding: 0 1px; }
+.law-src { line-height: 1.6; }
+
+.ogp { display: flex; flex-direction: column; gap: 14px; }
+.ogp__tpls { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.ogp__tpls::-webkit-scrollbar { display: none; }
+.ogp__tpl {
+  flex: none; min-height: 40px; padding: 0 14px;
+  border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--panel);
+  font-weight: 800; font-size: 14px; color: var(--muted);
+}
+.ogp__tpl:hover { color: var(--text); }
+.ogp__tpl[aria-selected='true'] { background: var(--chrome); border-color: #f4f5f7; color: var(--accent-ink); }
+.ogp__grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1180px) {
+  .ogp__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .ogp__out { position: sticky; top: 16px; }
+}
+.ogp__form { display: flex; flex-direction: column; gap: 14px; }
+.ogp__fields { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) {
+  .ogp__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ogp__wide, .ogp__check { grid-column: 1 / -1; }
+}
+.ogp__hr { border: 0; border-top: 1px dashed var(--line-2); }
+.ogp__opt { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ogp__check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.ogp__check input { width: 20px; height: 20px; accent-color: #d5d8de; flex: none; }
+.ogp__add { display: flex; gap: 8px; }
+.ogp__add .icon-btn { height: 48px; width: 48px; }
+.ogp__add .icon-btn:disabled { opacity: .45; }
+.art-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 32px; padding: 0 4px 0 12px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid var(--line-2); font-weight: 800; font-size: 13px;
+}
+.art-chip button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 999px; background: none; color: var(--muted); }
+.art-chip button:hover { color: var(--text); background: var(--line); }
+.ogp__out { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ogp__copy { display: flex; flex-wrap: wrap; gap: 8px; }
+.ogp__copy .btn { flex: 1 1 180px; }
+
+/* «Бумага» — предпросмотр постановления */
+.paper {
+  padding: 22px 20px; border-radius: var(--radius-sm);
+  background: #f3f3f1; color: #17171a;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 14.5px; line-height: 1.55;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  display: flex; flex-direction: column; gap: 10px;
+  overflow-wrap: anywhere;
+}
+.paper ::selection { background: #17171a; color: #f3f3f1; }
+.paper__right { text-align: right; }
+.paper__title { text-align: center; margin: 6px 0; }
+.paper__big { font-size: 19px; letter-spacing: .03em; }
+.paper__ol { list-style: decimal; padding-left: 24px; display: flex; flex-direction: column; gap: 4px; }
+.paper__ol li { display: list-item; }
+.hole { padding: 0 4px; border-radius: 3px; background: #e2c2c2; color: #6b1f1f; font-family: var(--body); font-size: .86em; font-weight: 700; }
+
+/* Админка: своды законов */
+.law-docs { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.law-docs li { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); }
+.law-docs__code { min-width: 58px; font-family: var(--head); font-weight: 700; font-size: 17px; letter-spacing: .04em; }
+.law-docs__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.law-docs__main .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.law-import { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+.law-import__text { min-height: 200px; font-size: 14px; }

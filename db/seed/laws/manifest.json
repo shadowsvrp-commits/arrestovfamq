@@ -1,0 +1,74 @@
+[
+  {
+    "file": "uk.txt",
+    "server": "Memphis",
+    "code": "УК",
+    "name": "Уголовный кодекс штата Сан-Андреас",
+    "url": "https://forum.majestic-rp.ru/threads/ugolovnyi-kodeks-shtata-san-andreas.3505187/",
+    "sort": 10
+  },
+  {
+    "file": "ak.txt",
+    "server": "Memphis",
+    "code": "АК",
+    "name": "Кодекс об административных правонарушениях",
+    "url": "https://forum.majestic-rp.ru/threads/kodeks-ob-administrativnykh-pravonarusheniyakh-shtata-san-andreas.3505180/",
+    "sort": 20
+  },
+  {
+    "file": "pk.txt",
+    "server": "Memphis",
+    "code": "ПК",
+    "name": "Процессуальный кодекс",
+    "url": "https://forum.majestic-rp.ru/threads/protsessual-nyi-kodeks-shtata-san-andreas.3505190/",
+    "sort": 30
+  },
+  {
+    "file": "dk.txt",
+    "server": "Memphis",
+    "code": "ДК",
+    "name": "Дорожный кодекс",
+    "url": "https://forum.majestic-rp.ru/threads/dorozhnyi-kodeks-shtata-san-andreas.3505137/",
+    "sort": 40
+  },
+  {
+    "file": "tk.txt",
+    "server": "Memphis",
+    "code": "ТК",
+    "name": "Трудовой кодекс",
+    "url": "https://forum.majestic-rp.ru/threads/trudovoi-kodeks-shtata-san-andreas.3505177/",
+    "sort": 50
+  },
+  {
+    "file": "konst.txt",
+    "server": "Memphis",
+    "code": "Конст.",
+    "name": "Конституция штата Сан-Андреас",
+    "url": "https://forum.majestic-rp.ru/threads/konstitutsiya-shtata-san-andreas.3505193/",
+    "sort": 60
+  },
+  {
+    "file": "zot.txt",
+    "server": "Memphis",
+    "code": "ЗОТ",
+    "name": "О закрытых, охраняемых и особо охраняемых территориях (приложение №1 к УК)",
+    "url": "https://forum.majestic-rp.ru/threads/prilozheniye-no1-k-ugolovnomu-kodeksu-shtata-san-andreas-o-zakrytykh-okhranyayemykh-i-osobo-okhranyayemykh-territoriyakh.3505149/",
+    "sort": 70
+  },
+  {
+    "file": "opp.txt",
+    "server": "Все сервера",
+    "code": "ОПП",
+    "name": "Основные правила проекта",
+    "url": "https://forum.majestic-rp.ru/threads/osnovnyye-pravila-proyekta.8036/",
+    "sort": 200
+  },
+  {
+    "file": "pgs.txt",
+    "server": "Все сервера",
+    "code": "ПГС",
+    "name": "Правила государственных организаций",
+    "url": "https://forum.majestic-rp.ru/threads/pravila-gosudarstvennykh-organizatsii.8672/",
+    "sort": 210
+  }
+]

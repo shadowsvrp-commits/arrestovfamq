@@ -4,9 +4,11 @@ import { notFound } from 'next/navigation';
 import { AccountsPanel } from '@/components/admin/AccountsPanel';
 import { EventForm } from '@/components/admin/EventForm';
 import { LauncherForm } from '@/components/admin/LauncherForm';
+import { LawsAdmin } from '@/components/admin/LawsAdmin';
 import { TreeEditor } from '@/components/admin/TreeEditor';
 import { getCurrentUser } from '@/lib/auth';
-import { toMskInput } from '@/lib/format';
+import { fmtDayTime, toMskInput } from '@/lib/format';
+import { getAllLawDocs } from '@/lib/laws';
 import { getAccounts, getCounts, getCurrentEvent, getFlatTree } from '@/lib/queries';
 import { getLauncherUrl } from '@/lib/settings';
 
@@ -17,12 +19,13 @@ export default async function AdminPage() {
   // Для всех, кроме Admin, страницы как будто нет.
   if (!me || me.role !== 'admin') notFound();
 
-  const [counts, accounts, nodes, event, launcherUrl] = await Promise.all([
+  const [counts, accounts, nodes, event, launcherUrl, lawDocs] = await Promise.all([
     getCounts(),
     getAccounts(),
     getFlatTree(),
     getCurrentEvent(null),
     getLauncherUrl(),
+    getAllLawDocs(),
   ]);
   const defaultWhen = toMskInput(event ? event.startsAt : new Date(Date.now() + 86400_000));
 
@@ -52,6 +55,7 @@ export default async function AdminPage() {
         <AccountsPanel accounts={accounts} meId={me.id} />
         <TreeEditor nodes={nodes} />
       </div>
+      <LawsAdmin docs={lawDocs.map((d) => ({ id: d.id, server: d.server, code: d.code, name: d.name, n: d.n, updated: fmtDayTime(d.updated_at) }))} />
       <LauncherForm url={launcherUrl} />
     </div>
   );

@@ -12,6 +12,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:seed-laws": "node scripts/seed-laws.mjs",
     "admin:grant": "node scripts/grant-admin.mjs"
   },
   "dependencies": {
