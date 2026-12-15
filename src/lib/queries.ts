@@ -1,6 +1,6 @@
 import 'server-only';
 import { db } from './db';
-import { caseNo, fmtDayTime, fmtLong, fmtTime } from './format';
+import { caseNo, fmtDayTime, fmtLong, fmtTime, mskDay } from './format';
 import { isRole, ROLES, type Role } from './roles';
 import { can } from './staff';
 import { maskEmail } from './email';
@@ -141,35 +141,95 @@ export async function getTree(): Promise<TreeNode[]> {
 
 type MsgRow = {
   id: number; body: string; created_at: Date; user_id: number | null; nick: string | null; role: string | null;
-  avatar_path: string | null; frame: string | null;
+  avatar_path: string | null; frame: string | null; edited_at: Date | null; deleted_at: Date | null;
+  reply_to: number | null; r_body: string | null; r_nick: string | null; r_deleted: boolean | null;
+  changed_at?: Date | null;
 };
+
+const snippet = (s: string) => (s.length > 140 ? `${s.slice(0, 140).trimEnd()}…` : s);
 
 const toMessage = (r: MsgRow): ChatMessage => ({
   id: r.id,
-  body: r.body,
+  body: r.deleted_at ? '' : r.body,
   time: fmtTime(r.created_at),
+  at: r.created_at.getTime(),
+  day: mskDay(r.created_at),
   userId: r.user_id,
   nick: r.nick ?? 'Удалённый аккаунт',
   role: r.role ? role(r.role) : null,
   avatar: r.avatar_path ? imageUrl(r.avatar_path) : null,
   frame: r.frame,
+  replyTo: r.reply_to ? { id: r.reply_to, nick: r.r_nick ?? 'Удалённый аккаунт', body: r.r_deleted ? '' : snippet(r.r_body ?? '') } : null,
+  edited: !!r.edited_at,
+  deleted: !!r.deleted_at,
 });
 
+/** Сообщения с авторами и тем, на что ответили. where — готовый фрагмент запроса. */
+function selectMessages(where: ReturnType<ReturnType<typeof db>>, order: 'asc' | 'desc', limit: number) {
+  return db()<MsgRow[]>`
+    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role, u.avatar_path, u.frame, m.edited_at, m.deleted_at,
+           m.changed_at, m.reply_to, r.body as r_body, ru.nick as r_nick, (r.deleted_at is not null) as r_deleted
+    from messages m
+    left join users u on u.id = m.user_id
+    left join messages r on r.id = m.reply_to
+    left join users ru on ru.id = r.user_id
+    where ${where}
+    order by m.id ${order === 'asc' ? db()`asc` : db()`desc`}
+    limit ${limit}`;
+}
+
 export async function getRecentMessages(limit = 60): Promise<ChatMessage[]> {
-  const rows = await db()<MsgRow[]>`
-    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role, u.avatar_path, u.frame
-    from messages m left join users u on u.id = m.user_id
-    order by m.id desc limit ${limit}`;
+  const rows = await selectMessages(db()`true`, 'desc', limit);
+  return rows.reverse().map(toMessage);
+}
+
+/** Сообщения раньше указанного — «Показать раньше». */
+export async function getMessagesBefore(beforeId: number, limit = 60): Promise<ChatMessage[]> {
+  const rows = await selectMessages(db()`m.id < ${beforeId}`, 'desc', limit);
   return rows.reverse().map(toMessage);
 }
 
 export async function getMessagesAfter(afterId: number): Promise<ChatMessage[]> {
-  const rows = await db()<MsgRow[]>`
-    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role, u.avatar_path, u.frame
-    from messages m left join users u on u.id = m.user_id
-    where m.id > ${afterId}
-    order by m.id asc limit 100`;
+  const rows = await selectMessages(db()`m.id > ${afterId}`, 'asc', 100);
   return rows.map(toMessage);
+}
+
+/** Сообщения, которые изменили или удалили после since (только уже показанные, id ≤ upTo). */
+export async function getMessagesChanged(since: Date, upTo: number): Promise<{ items: ChatMessage[]; last: Date | null }> {
+  const rows = await db()<MsgRow[]>`
+    select m.id, m.body, m.created_at, m.user_id, u.nick, u.role, u.avatar_path, u.frame, m.edited_at, m.deleted_at,
+           m.changed_at, m.reply_to, r.body as r_body, ru.nick as r_nick, (r.deleted_at is not null) as r_deleted
+    from messages m
+    left join users u on u.id = m.user_id
+    left join messages r on r.id = m.reply_to
+    left join users ru on ru.id = r.user_id
+    where m.changed_at > ${since} and m.id <= ${upTo}
+    order by m.changed_at asc
+    limit 100`;
+  return { items: rows.map(toMessage), last: rows.at(-1)?.changed_at ?? null };
+}
+
+/** Непрочитанные в чате (за неделю, не больше 99) и есть ли среди них обращение ко мне. */
+export async function getChatUnread(me: { id: number; nick: string }): Promise<{ n: number; ping: boolean }> {
+  const [row] = await db()<{ n: number; ping: boolean | null }[]>`
+    with mark as (select coalesce((select last_id from chat_reads where user_id = ${me.id}), 0) as last_id)
+    select count(*)::int as n,
+           bool_or(m.body ~* ${'@' + me.nick + '(?![A-Za-z0-9_])'} or r.user_id = ${me.id}) as ping
+    from (
+      select id, body, reply_to from messages
+      where id > (select last_id from mark) and deleted_at is null and user_id is distinct from ${me.id}
+        and created_at > now() - interval '7 days'
+      order by id desc limit 99
+    ) m
+    left join messages r on r.id = m.reply_to`;
+  return { n: row?.n ?? 0, ping: !!row?.ping };
+}
+
+/** Ники участников для подсказки @упоминаний. */
+export async function getMemberNicks(): Promise<string[]> {
+  const rows = await db()<{ nick: string }[]>`
+    select nick from users where banned_at is null order by lower(nick) limit 2000`;
+  return rows.map((r) => r.nick);
 }
 
 // ───────── Видео ─────────

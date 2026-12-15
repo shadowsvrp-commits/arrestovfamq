@@ -1,6 +1,6 @@
 import { isSessionAlive, readSessionToken } from '@/lib/auth';
 import { memberOrNull } from '@/lib/guard';
-import { getMessagesAfter } from '@/lib/queries';
+import { getMessagesAfter, getMessagesChanged } from '@/lib/queries';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +21,9 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   let lastId = Number(req.headers.get('last-event-id') ?? url.searchParams.get('after') ?? 0);
   if (!Number.isSafeInteger(lastId) || lastId < 0) lastId = 0;
+  // С какого момента слать правки и удаления: время загрузки страницы (с запасом), но не старше 10 минут.
+  const sinceMs = Number(url.searchParams.get('since'));
+  let changedSince = new Date(Math.max(Date.now() - 600_000, Number.isFinite(sinceMs) ? sinceMs - 3000 : Date.now()));
 
   const enc = new TextEncoder();
   const started = Date.now();
@@ -56,6 +59,9 @@ export async function GET(req: Request) {
             send(`id: ${m.id}\nevent: message\ndata: ${JSON.stringify(m)}\n\n`);
             lastId = m.id;
           }
+          const changed = await getMessagesChanged(changedSince, lastId);
+          for (const m of changed.items) send(`event: update\ndata: ${JSON.stringify(m)}\n\n`);
+          if (changed.last) changedSince = changed.last;
           if (Date.now() - lastPing > PING_MS) {
             send(': ping\n\n');
             lastPing = Date.now();

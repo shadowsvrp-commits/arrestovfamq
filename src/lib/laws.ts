@@ -75,3 +75,41 @@ export async function getAllLawDocs() {
     from law_docs d
     order by case when d.server = ${ALL_SERVERS} then 0 else 1 end, d.server, d.sort, d.code`;
 }
+
+/** Одна статья свода сервера по сокращению и номеру (без учёта регистра сокращения). */
+export async function findLawArticle(server: LawServer, code: string, num: string) {
+  const doc = (await getLawDocs(server)).find((d) => d.code.toLowerCase() === code.toLowerCase());
+  if (!doc) return null;
+  const arts = await getLawArticles([doc]);
+  const a = arts.find((x) => x.num === num) ?? arts.find((x) => x.num.replace(/\.$/, '') === num.replace(/\.$/, ''));
+  return a ? { code: doc.code, num: a.num, title: a.title, chapter: a.chapter, body: a.body, docName: doc.name, url: doc.url, server: doc.server } : null;
+}
+
+export type LawKey = { code: string; num: string };
+export type LawQuick = { favs: LawKey[]; pins: LawKey[]; popular: (LawKey & { n: number })[] };
+
+/** Быстрый доступ: моё избранное, закреплённое руководством и чаще всего открываемое семьёй за 30 дней. */
+export async function getLawQuick(userId: number): Promise<LawQuick> {
+  const [favs, pins, popular] = await Promise.all([
+    db()<LawKey[]>`select code, num from law_favs where user_id = ${userId} order by created_at desc limit 100`,
+    db()<LawKey[]>`select code, num from law_pins order by created_at limit 40`,
+    db()<(LawKey & { n: number })[]>`
+      select code, num, count(*)::int as n from law_hits
+      where day > current_date - 30
+      group by code, num
+      order by n desc, max(day) desc
+      limit 12`,
+  ]);
+  return { favs: [...favs], pins: [...pins], popular: [...popular] };
+}
+
+const LAW_CODE_RE = /^[A-Za-zА-Яа-яЁё0-9 .-]{1,16}$/;
+const LAW_NUM_RE = /^[0-9A-Za-zА-Яа-яЁё.\-]{1,24}$/;
+export const isLawKey = (code: unknown, num: unknown): boolean =>
+  typeof code === 'string' && typeof num === 'string' && LAW_CODE_RE.test(code) && LAW_NUM_RE.test(num);
+
+/** Отметить, что человек пользовался статьёй (раз в день). */
+export async function recordLawHit(userId: number, code: string, num: string) {
+  if (!isLawKey(code, num)) return;
+  await db()`insert into law_hits (user_id, code, num) values (${userId}, ${code}, ${num}) on conflict do nothing`;
+}

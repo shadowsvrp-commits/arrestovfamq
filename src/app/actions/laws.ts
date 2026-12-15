@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath, updateTag } from 'next/cache';
-import { staffWith } from '@/lib/guard';
+import { memberOrNull, staffWith } from '@/lib/guard';
 import { db } from '@/lib/db';
-import { LAWS_TAG } from '@/lib/laws';
+import { isLawKey, LAWS_TAG, recordLawHit } from '@/lib/laws';
 import { ALL_SERVERS, isLawServer } from '@/lib/laws-meta';
 import { LAW_TEXT_MAX, parseLawText } from '@/lib/laws-parse';
 import { cleanDownloadUrl } from '@/lib/settings';
@@ -70,4 +70,49 @@ export async function deleteLawDoc(id: number): Promise<{ ok: true } | { ok: fal
   updateTag(LAWS_TAG);
   revalidatePath('/admin');
   return { ok: true };
+}
+
+
+/** Есть ли такой свод вообще (на любом сервере): чтобы в избранное не попадал мусор. */
+async function codeExists(code: string) {
+  const [r] = await db()<{ ok: number }[]>`select 1 as ok from law_docs where code = ${code} limit 1`;
+  return !!r;
+}
+
+/** Добавить статью в избранное или убрать. Возвращает новое состояние. */
+export async function toggleLawFav(code: unknown, num: unknown): Promise<{ ok: boolean; fav?: boolean; error?: string }> {
+  const me = await memberOrNull();
+  if (!me) return { ok: false, error: 'Нет доступа' };
+  if (!isLawKey(code, num) || !(await codeExists(code as string))) return { ok: false, error: 'Нет такой статьи' };
+  const c = code as string;
+  const n = num as string;
+  const gone = await db()`delete from law_favs where user_id = ${me.id} and code = ${c} and num = ${n} returning 1`;
+  if (gone.length) return { ok: true, fav: false };
+  const [{ count }] = await db()<{ count: number }[]>`select count(*)::int as count from law_favs where user_id = ${me.id}`;
+  if (count >= 100) return { ok: false, error: 'В избранном уже 100 статей — уберите лишние' };
+  await db()`insert into law_favs (user_id, code, num) values (${me.id}, ${c}, ${n}) on conflict do nothing`;
+  await recordLawHit(me.id, c, n);
+  return { ok: true, fav: true };
+}
+
+/** Закрепить статью в быстром доступе для всей семьи (уровень «законы» в админке). */
+export async function toggleLawPin(code: unknown, num: unknown): Promise<{ ok: boolean; pinned?: boolean; error?: string }> {
+  const me = await staffWith('laws');
+  if (!me) return { ok: false, error: 'Закреплять может админ с правом на законы' };
+  if (!isLawKey(code, num) || !(await codeExists(code as string))) return { ok: false, error: 'Нет такой статьи' };
+  const c = code as string;
+  const n = num as string;
+  const gone = await db()`delete from law_pins where code = ${c} and num = ${n} returning 1`;
+  if (gone.length) return { ok: true, pinned: false };
+  const [{ count }] = await db()<{ count: number }[]>`select count(*)::int as count from law_pins`;
+  if (count >= 40) return { ok: false, error: 'Закреплено уже 40 статей' };
+  await db()`insert into law_pins (code, num, pinned_by) values (${c}, ${n}, ${me.id}) on conflict do nothing`;
+  return { ok: true, pinned: true };
+}
+
+/** Человек скопировал, открыл по ссылке или отправил статью — для «Чаще всего в семье». */
+export async function lawUsed(code: unknown, num: unknown): Promise<void> {
+  const me = await memberOrNull();
+  if (!me || !isLawKey(code, num)) return;
+  await recordLawHit(me.id, code as string, num as string);
 }

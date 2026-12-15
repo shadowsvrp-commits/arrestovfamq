@@ -11,6 +11,12 @@ const dayLong = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow', weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
 });
 
+const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** День по МСК: «2026-12-15». */
+export function mskDay(d: Date | string): string {
+  return ymd.format(new Date(d));
+}
+
 /** «15.12, 21:04» */
 export function fmtDayTime(d: Date | string): string {
   return dayTime.format(new Date(d));

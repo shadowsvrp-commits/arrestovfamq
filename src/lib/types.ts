@@ -43,13 +43,22 @@ export type ArrestItem = {
 
 export type ChatMessage = {
   id: number;
+  /** У удалённого сообщения — пустая строка. */
   body: string;
   time: string;
+  /** Когда написано, мс с 1970 — чтобы знать, можно ли ещё править. */
+  at: number;
+  /** День по МСК, «2026-12-15»: для разделителей «Сегодня», «Вчера». */
+  day: string;
   userId: number | null;
   nick: string;
   role: Role | null;
   avatar: string | null;
   frame: string | null;
+  /** На что ответили: кусок текста и автор. */
+  replyTo: { id: number; nick: string; body: string } | null;
+  edited: boolean;
+  deleted: boolean;
 };
 
 export type VideoItem = {
