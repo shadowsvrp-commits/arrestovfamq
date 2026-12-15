@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Cinzel, Manrope, Oswald } from 'next/font/google';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { Shell } from '@/components/Shell';
 import { getCurrentUser, getSavedAccounts } from '@/lib/auth';
 import { LAUNCHER_UA, launcherNeedsReinstall } from '@/lib/config';
 import { getStats } from '@/lib/queries';
 import { getLauncherUrl } from '@/lib/settings';
+import { THEME_COOKIE, themeOf } from '@/lib/theme';
 import { levelInfo } from '@/lib/xp';
 import './globals.css';
 
@@ -37,8 +38,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const inLauncher = ua.includes(LAUNCHER_UA);
   const oldLauncher = inLauncher && launcherNeedsReinstall(ua);
   const launcherUrl = !inLauncher || oldLauncher ? await getLauncherUrl() : '';
+  const theme = themeOf((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="ru" className={`${oswald.variable} ${manrope.variable} ${cinzel.variable}`} data-launcher={inLauncher || undefined}>
+    <html lang="ru" className={`${oswald.variable} ${manrope.variable} ${cinzel.variable}`} data-launcher={inLauncher || undefined} data-theme={theme}>
       <body>
         <Shell user={user} level={level} saved={saved} launcherUrl={launcherUrl} inLauncher={inLauncher} oldLauncher={oldLauncher}>
           {children}

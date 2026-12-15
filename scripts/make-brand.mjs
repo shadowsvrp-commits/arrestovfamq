@@ -36,7 +36,7 @@ async function transparentLogo() {
 const logo = await transparentLogo();
 
 // Логотип для сайта и лаунчера
-for (const size of [96, 192, 384]) {
+for (const size of [96, 192, 384, 768]) {
   await writeFile(`public/brand/logo-${size}.webp`, await sharp(logo).resize(size, size).webp({ quality: 90, alphaQuality: 100 }).toBuffer());
 }
 if (withLauncher) {

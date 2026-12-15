@@ -40,3 +40,13 @@ export function fromMskInput(value: string): Date | null {
   const d = new Date(`${value}:00${MSK_OFFSET}`);
   return Number.isNaN(d.getTime()) ? null : d;
 }
+
+/** Слово в нужной форме: plural(5, ['дело', 'дела', 'дел']) → «дел». */
+export function plural(n: number, [one, few, many]: readonly [string, string, string]): string {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b >= 2 && b <= 4) return few;
+  return many;
+}

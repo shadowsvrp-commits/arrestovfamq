@@ -1,18 +1,19 @@
-import { ChevronDown, LogIn } from 'lucide-react';
-import { Cta } from '@/components/Cta';
+import { ChevronDown } from 'lucide-react';
+import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
-import { DiscordIcon } from '@/components/BrandIcons';
+import { Hero } from '@/components/hero/Hero';
 import { ArrestComposer } from '@/components/home/ArrestComposer';
 import { ArrestHistory } from '@/components/home/ArrestHistory';
 import { EventCard } from '@/components/home/EventCard';
-import { PoliceTape } from '@/components/PoliceTape';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
-import { DISCORD_URL, SLOGAN } from '@/lib/config';
+import { LAUNCHER_UA } from '@/lib/config';
 import { needsEmail } from '@/lib/guard';
 import { getArrestCount, getArrests, getCurrentEvent, getNextCaseNo } from '@/lib/queries';
 import { canArrest } from '@/lib/roles';
+import { getLauncherUrl } from '@/lib/settings';
 import { can } from '@/lib/staff';
+import { THEME_COOKIE, themeOf } from '@/lib/theme';
 
 const PAGE = 24;
 
@@ -23,37 +24,21 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (me && (await needsEmail(me))) redirect('/profile?need=email');
   const mayArrest = !!me && canArrest(me.role);
 
-  const [arrests, total, event, nextCase] = await Promise.all([
+  const [arrests, total, event, nextCase, launcherUrl, jar, hdrs] = await Promise.all([
     getArrests(limit, me?.id ?? null),
     getArrestCount(),
     me ? getCurrentEvent(me.id) : Promise.resolve(null),
     mayArrest ? getNextCaseNo() : Promise.resolve(''),
+    getLauncherUrl(),
+    cookies(),
+    headers(),
   ]);
+  const theme = themeOf(jar.get(THEME_COOKIE)?.value);
+  const inLauncher = (hdrs.get('user-agent') ?? '').includes(LAUNCHER_UA);
 
   return (
     <div className="page">
-      <section className="hero" aria-label="Arrestov">
-        <h1 className="sr-only">Семья Arrestov — Majestic RP. {SLOGAN.join(' ')}</h1>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/brand/banner-1280.webp"
-          srcSet="/brand/banner-800.webp 800w, /brand/banner-1280.webp 1280w, /brand/banner-1983.webp 1983w"
-          sizes="(min-width: 1024px) min(1088px, calc(100vw - 320px)), calc(100vw - 28px)"
-          alt="Arrestov Family. Семья. Уважение. Развитие."
-          className="hero__banner"
-          width={1983}
-          height={793}
-          fetchPriority="high"
-        />
-        <PoliceTape text={SLOGAN.join(' ')} />
-      </section>
-
-      {!me && (
-        <div className="guest-cta">
-          <Cta href="/login" icon={<LogIn size={22} />} title="Войти" sub="в аккаунт семьи" />
-          <Cta href={DISCORD_URL} external tone="discord" icon={<DiscordIcon />} title="Discord" sub="семьи" />
-        </div>
-      )}
+      <Hero theme={theme} guest={!me} cases={total} launcherUrl={inLauncher ? '' : launcherUrl} />
 
       {me && <EventCard event={event} />}
       {mayArrest && <ArrestComposer nextCaseNo={nextCase} />}
