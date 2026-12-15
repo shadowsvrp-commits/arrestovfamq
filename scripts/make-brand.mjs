@@ -2,16 +2,19 @@
 // баннер для главной, логотип для сайта и лаунчера, значки (favicon, телефон, Windows)
 // и картинка-превью для ссылок в Discord.
 // Запуск: node scripts/make-brand.mjs
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const SRC_BANNER = 'assets/brand/banner.png';
 const SRC_LOGO = 'assets/brand/logo.png';
 const BG = '#08080a';
+// Клон открытого репозитория лаунчера (arrestov-launcher). Нет папки — значки лаунчера пропускаем.
+const LAUNCHER = process.env.LAUNCHER_DIR || '../arrestov-launcher';
+const withLauncher = existsSync(`${LAUNCHER}/package.json`);
 
 await mkdir('public/brand', { recursive: true });
 await mkdir('public/icons', { recursive: true });
-await mkdir('launcher/build', { recursive: true });
 
 /**
  * Ава нарисована на чёрном. Делаем чёрное прозрачным, а цвета «вытягиваем» обратно:
@@ -36,7 +39,9 @@ const logo = await transparentLogo();
 for (const size of [96, 192, 384]) {
   await writeFile(`public/brand/logo-${size}.webp`, await sharp(logo).resize(size, size).webp({ quality: 90, alphaQuality: 100 }).toBuffer());
 }
-await writeFile('launcher/ui/logo.webp', await sharp(logo).resize(384, 384).webp({ quality: 90, alphaQuality: 100 }).toBuffer());
+if (withLauncher) {
+  await writeFile(`${LAUNCHER}/ui/logo.webp`, await sharp(logo).resize(384, 384).webp({ quality: 90, alphaQuality: 100 }).toBuffer());
+}
 
 // Баннер в трёх размерах — телефон берёт меньший
 for (const width of [800, 1280, 1983]) {
@@ -88,9 +93,14 @@ await writeFile('public/icons/icon-512.png', await icon(512, 0.86));
 await writeFile('public/icons/maskable-512.png', await icon(512, 0.62));
 
 // Значок лаунчера (Windows)
-await writeFile('launcher/build/icon.png', await icon(512, 0.9, true));
-const sizes = [16, 24, 32, 48, 64, 128, 256];
-await writeFile('launcher/build/icon.ico', ico(await Promise.all(sizes.map(async (size) => ({ size, data: await icon(size, 0.94, true) })))));
+if (withLauncher) {
+  await mkdir(`${LAUNCHER}/build`, { recursive: true });
+  await writeFile(`${LAUNCHER}/build/icon.png`, await icon(512, 0.9, true));
+  const sizes = [16, 24, 32, 48, 64, 128, 256];
+  await writeFile(`${LAUNCHER}/build/icon.ico`, ico(await Promise.all(sizes.map(async (size) => ({ size, data: await icon(size, 0.94, true) })))));
+} else {
+  console.log(`Папки лаунчера ${LAUNCHER} нет — его значки пропущены`);
+}
 
 // Превью ссылки (Discord, Telegram): баннер по центру тёмной картинки 1200×630
 const og = await sharp(SRC_BANNER).resize({ width: 1200 }).toBuffer();
