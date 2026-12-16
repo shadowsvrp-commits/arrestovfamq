@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>SHADER — рендер знака</title>
+<style>
+  html, body { margin: 0; background: transparent; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { outline } from '/bat.mjs';
+
+  // Студия для хрома: панорама «небо — тёмный горизонт — пол» и мягкие световые полосы.
+  // Изогнутые крылья отражают разные её части — получается переливающийся металл.
+  function studio(renderer) {
+    const c = document.createElement('canvas');
+    c.width = 2048;
+    c.height = 1024;
+    const g = c.getContext('2d');
+    const v = g.createLinearGradient(0, 0, 0, 1024);
+    v.addColorStop(0, '#ffffff');
+    v.addColorStop(0.3, '#c9ccd2');
+    v.addColorStop(0.46, '#4b4e56');
+    v.addColorStop(0.5, '#0c0c0e');
+    v.addColorStop(0.55, '#24262b');
+    v.addColorStop(1, '#6d717a');
+    g.fillStyle = v;
+    g.fillRect(0, 0, 2048, 1024);
+    const bar = (u, w, a) => {
+      const x = u * 2048;
+      const h = g.createLinearGradient(x - w * 1024, 0, x + w * 1024, 0);
+      h.addColorStop(0, 'rgba(255,255,255,0)');
+      h.addColorStop(0.5, `rgba(255,255,255,${a})`);
+      h.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = h;
+      g.fillRect(x - w * 1024, 0, w * 2048, 1024);
+    };
+    [[0.08, 0.05, 0.7], [0.3, 0.03, 0.9], [0.5, 0.08, 0.5], [0.7, 0.03, 0.9], [0.92, 0.05, 0.7]].forEach((b) => bar(...b));
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.PMREMGenerator(renderer);
+    const env = pm.fromEquirectangular(tex).texture;
+    pm.dispose();
+    return env;
+  }
+
+  function batMesh() {
+    const pts = outline();
+    const shape = new THREE.Shape();
+    pts.forEach(([x, y], i) => (i ? shape.lineTo(x / 100, -y / 100) : shape.moveTo(x / 100, -y / 100)));
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.18,
+      bevelEnabled: true,
+      bevelThickness: 0.26,
+      bevelSize: 0.13,
+      bevelSegments: 1, // одна грань фаски — знак выглядит гранёным, как огранённый металл
+      curveSegments: 1,
+    });
+    geo.center();
+    // Крылья слегка отогнуты назад — по ним бегут блики
+    const pos = geo.attributes.position;
+    let zMax = -Infinity;
+    for (let i = 0; i < pos.count; i++) zMax = Math.max(zMax, pos.getZ(i));
+    const K = 0.045;
+    const front = [];
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      if (Math.abs(pos.getZ(i) - zMax) < 1e-4) front.push(i);
+      pos.setZ(i, pos.getZ(i) - K * x * x - 0.05 * y * y);
+    }
+    geo.computeVertexNormals();
+    const nrm = geo.attributes.normal;
+    const n = new THREE.Vector3();
+    for (const i of front) {
+      n.set(2 * K * pos.getX(i), 0.1 * pos.getY(i), 1).normalize();
+      nrm.setXYZ(i, n.x, n.y, n.z);
+    }
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: 0xdfe2e8,
+      metalness: 1,
+      roughness: 0.2,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.25,
+    });
+    return new THREE.Mesh(geo, mat);
+  }
+
+  window.renderBat = async ({ width, height, tiltX = -0.32, tiltY = 0, fit = 0.9 }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    document.body.replaceChildren(canvas);
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    scene.environment = studio(renderer);
+    const bat = batMesh();
+    bat.rotation.set(tiltX, tiltY, 0);
+    scene.add(bat);
+    const key = new THREE.DirectionalLight(0xffffff, 1.2);
+    key.position.set(-3, 6, 8);
+    scene.add(key);
+
+    const camera = new THREE.PerspectiveCamera(22, width / height, 0.1, 100);
+    camera.position.set(0, 0, 30);
+    // Подогнать знак под кадр
+    const box = new THREE.Box3().setFromObject(bat);
+    const size = box.getSize(new THREE.Vector3());
+    const vfov = (camera.fov * Math.PI) / 180;
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+    const dist = Math.max(size.y / fit / 2 / Math.tan(vfov / 2), size.x / fit / 2 / Math.tan(hfov / 2)) + size.z / 2;
+    camera.position.set(0, 0, dist);
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    const url = canvas.toDataURL('image/png');
+    renderer.dispose();
+    return url;
+  };
+  window.ready = true;
+</script>
+</body>
+</html>

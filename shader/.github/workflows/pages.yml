@@ -1,0 +1,39 @@
+# Сайт на GitHub Pages. Включите: Settings → Pages → Source: GitHub Actions
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/site/**', 'packages/brand/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shader/site build
+        env:
+          SITE_BASE: /${{ github.event.repository.name }}/
+          VITE_RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/latest
+          VITE_ISSUES_URL: ${{ github.server_url }}/${{ github.repository }}/issues
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: apps/site/dist }
+      - id: deployment
+        uses: actions/deploy-pages@v4

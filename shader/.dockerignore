@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+apps/desktop
+apps/site
+packages
+tests
+apps/server/var
+.git
