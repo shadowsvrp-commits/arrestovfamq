@@ -11,6 +11,16 @@ import { shVoiceJoin, shVoiceLeave, shVoicePing, shVoiceSignal } from '@/app/act
 const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 const PING_MS = 10_000;
 
+/** Почему не взяли микрофон: лаунчер до 1.2 его не давал — тогда подсказываем обновиться. */
+function micError(): string {
+  const m = /ArrestovLauncher\/(\d+)\.(\d+)/.exec(navigator.userAgent);
+  if (m && (Number(m[1]) < 1 || (Number(m[1]) === 1 && Number(m[2]) < 2))) {
+    return 'Эта версия лаунчера не даёт доступ к микрофону — вы в канале, но вас не слышно. Обновите лаунчер: меню ⋮ → «Проверить обновления».';
+  }
+  if (m) return 'Микрофон недоступен — вы в канале, но вас не слышно. Проверьте, что он подключён и разрешён в настройках Windows (Конфиденциальность → Микрофон).';
+  return 'Нет доступа к микрофону — вы в канале, но вас не слышно. Разрешите микрофон в браузере.';
+}
+
 export type Signal = { id: number; channelId: number; from: number; kind: string; payload: string };
 export type VoiceState = {
   channelId: number | null;
@@ -197,7 +207,7 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
         localMeter.current = meterFor(local.current) ?? null;
       } catch {
         local.current = null;
-        patch({ error: 'Нет доступа к микрофону — вы в канале, но вас не слышно. Разрешите микрофон в браузере.' });
+        patch({ error: micError() });
       }
     }
     chan.current = channelId;

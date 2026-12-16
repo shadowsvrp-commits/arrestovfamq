@@ -450,3 +450,6 @@
 [data-effects='eco'] .sh-top { backdrop-filter: none; background: #060607; }
 [data-effects='eco'] .sh-hero__bat { animation: none; }
 @media (prefers-reduced-motion: reduce) { .sh-hero__bat { animation: none; } }
+
+/* Лаунчер 1.2+: разделы переключаются вкладками в его панели */
+[data-launcher-tabs] .sh-back { display: none; }

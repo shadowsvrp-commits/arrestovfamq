@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Cinzel, Manrope, Oswald, Unbounded } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
-import { LAUNCHER_UA } from '@/lib/config';
+import { LAUNCHER_TABS, LAUNCHER_UA, launcherOlderThan, launcherVersion } from '@/lib/config';
 import { DENSITY_COOKIE, densityOf, FX_COOKIE, fxOf, TEXT_COOKIE, textOf } from '@/lib/prefs';
 import { THEME_COOKIE, themeOf } from '@/lib/theme';
 import './globals.css';
@@ -31,6 +31,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const ua = (await headers()).get('user-agent') ?? '';
   const inLauncher = ua.includes(LAUNCHER_UA);
+  // В лаунчере 1.2+ разделы переключаются вкладками в его панели — свои кнопки «назад» не нужны.
+  const launcherTabs = !!launcherVersion(ua) && !launcherOlderThan(ua, LAUNCHER_TABS);
   const jar = await cookies();
   const theme = themeOf(jar.get(THEME_COOKIE)?.value);
   const fx = fxOf(jar.get(FX_COOKIE)?.value);
@@ -41,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang="ru"
       className={`${oswald.variable} ${manrope.variable} ${cinzel.variable} ${unbounded.variable}`}
       data-launcher={inLauncher || undefined}
+      data-launcher-tabs={launcherTabs || undefined}
       data-theme={theme}
       data-effects={fx}
       data-density={density}

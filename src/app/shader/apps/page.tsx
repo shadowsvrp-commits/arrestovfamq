@@ -1,7 +1,7 @@
 import { Clock, Download, ExternalLink, MonitorCheck } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { headers } from 'next/headers';
+import { SectionLink } from '@/components/SectionLink';
 import { AppIcon } from '@/components/shader/AppIcon';
 import { AppsAdmin } from '@/components/shader/AppsAdmin';
 import { getCurrentUser } from '@/lib/auth';
@@ -54,6 +54,10 @@ function AppAction({ app, launcherUrl, inLauncher }: { app: ShApp; launcherUrl: 
     if (inLauncher) return null;
     return <a href={app.url} className="btn btn--accent btn--sm" target="_blank" rel="noopener noreferrer"><Download size={16} /> Скачать</a>;
   }
-  if (app.url.startsWith('/')) return <Link href={app.url} className="btn btn--accent btn--sm">Открыть</Link>;
+  if (app.url.startsWith('/')) {
+    // Адрес вне SHADER (например, сайт семьи) в лаунчере открывается его вкладкой.
+    const other = !/^\/shader(\/|$|\?)/.test(app.url);
+    return <SectionLink hard={inLauncher && other} href={app.url} className="btn btn--accent btn--sm">Открыть</SectionLink>;
+  }
   return <a href={app.url} className="btn btn--accent btn--sm" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Открыть</a>;
 }

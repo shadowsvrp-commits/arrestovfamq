@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { AccountMenu } from '@/components/AccountMenu';
 import { BatMark } from '@/components/shader/Bat';
 import { ShaderNav } from '@/components/shader/ShaderNav';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { SectionLink } from '@/components/SectionLink';
+import { LAUNCHER_UA } from '@/lib/config';
 import { getCurrentUser, getSavedAccounts } from '@/lib/auth';
 import { DENSITY_COOKIE, densityOf, FX_COOKIE, fxOf, TEXT_COOKIE, textOf } from '@/lib/prefs';
 import { getStats } from '@/lib/queries';
@@ -25,6 +27,7 @@ export default async function ShaderLayout({ children }: { children: React.React
   const level = user ? levelInfo((await getStats(user.id)).xp).level : null;
   const saved = user ? await getSavedAccounts() : [];
   const jar = await cookies();
+  const inLauncher = ((await headers()).get('user-agent') ?? '').includes(LAUNCHER_UA);
   const prefs = {
     theme: themeOf(jar.get(THEME_COOKIE)?.value),
     fx: fxOf(jar.get(FX_COOKIE)?.value),
@@ -40,10 +43,10 @@ export default async function ShaderLayout({ children }: { children: React.React
         </Link>
         <ShaderNav />
         <div className="sh-top__end">
-          <Link href="/" className="sh-back" title="Вернуться на сайт семьи">
+          <SectionLink hard={inLauncher} href="/" className="sh-back" title="Вернуться на сайт семьи">
             <ArrowLeft size={16} aria-hidden="true" />
             <span>Arrestov</span>
-          </Link>
+          </SectionLink>
           {user ? (
             <AccountMenu key={user.id} prefs={prefs} variant="compact" nick={user.nick} role={user.role} level={level} saved={saved} avatar={user.avatar} frame={user.frame} />
           ) : (

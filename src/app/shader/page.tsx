@@ -1,6 +1,7 @@
 import { ArrowRight, AppWindow, KeyRound, LogIn, Mic, Server, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import { headers } from 'next/headers';
+import { SectionLink } from '@/components/SectionLink';
 import { AppIcon } from '@/components/shader/AppIcon';
 import { Bat3D } from '@/components/shader/Bat';
 import { getCurrentUser } from '@/lib/auth';
@@ -49,7 +50,7 @@ export default async function ShaderHome() {
             {sec?.mfa ? (
               <span className="sh-chip sh-chip--ok"><ShieldCheck size={15} aria-hidden="true" /> Двухэтапный вход включён</span>
             ) : (
-              <Link href="/profile#security" className="sh-chip sh-chip--warn"><ShieldCheck size={15} aria-hidden="true" /> Включите двухэтапный вход</Link>
+              <SectionLink hard={inLauncher} href="/profile#security" className="sh-chip sh-chip--warn"><ShieldCheck size={15} aria-hidden="true" /> Включите двухэтапный вход</SectionLink>
             )}
           </div>
         </div>

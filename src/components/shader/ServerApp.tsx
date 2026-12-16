@@ -57,6 +57,7 @@ export function channelIcon(kind: ShChannel['kind'], size = 18) {
   return <Hash size={size} aria-hidden="true" />;
 }
 
+const VOICE_MARK = '🔊 ';
 const COLLAPSE_KEY = 'shader:collapsed';
 
 type Props = {
@@ -114,6 +115,22 @@ export function ServerApp(props: Props) {
     if (window.matchMedia('(max-width: 1100px)').matches) setMembersOpen(false);
   }, []);
   useEffect(() => setDrawer('none'), [segment]);
+
+  // В голосе — значок 🔊 в заголовке вкладки. По нему и лаунчер показывает «В голосе», пока открыт сайт семьи.
+  const inVoice = !!v.state.channelId;
+  useEffect(() => {
+    if (!inVoice) return;
+    const fix = () => {
+      if (!document.title.startsWith(VOICE_MARK)) document.title = VOICE_MARK + document.title;
+    };
+    fix();
+    const mo = new MutationObserver(fix);
+    mo.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => {
+      mo.disconnect();
+      if (document.title.startsWith(VOICE_MARK)) document.title = document.title.slice(VOICE_MARK.length);
+    };
+  }, [inVoice]);
 
   // ── поток сервера ──
   useEffect(() => {
