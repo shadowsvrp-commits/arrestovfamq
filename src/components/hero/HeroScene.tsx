@@ -2,6 +2,7 @@
 
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { PREFS_EVENT } from '@/lib/prefs';
 import { THEME_COOKIE, THEMES, themeById, type ThemeId } from '@/lib/theme';
 import type { HeroSceneApi } from './scene';
 
@@ -20,6 +21,21 @@ export function HeroScene({ initialTheme }: { initialTheme: ThemeId }) {
   const [paused, setPaused] = useState(false);
   const [live, setLive] = useState(false);
   const want = useRef({ paused: false, inView: true, visible: true });
+  // Режим экономии (Внешний вид → Эффекты): 3D не запускаем вовсе, стоит обычный логотип.
+  const [eco, setEco] = useState(() => typeof document !== 'undefined' && document.documentElement.dataset.effects === 'eco');
+
+  useEffect(() => {
+    const onPrefs = (e: Event) => {
+      const d = (e as CustomEvent<{ theme?: ThemeId; fx?: string }>).detail ?? {};
+      setEco(d.fx === 'eco');
+      if (d.theme) {
+        setTheme(d.theme);
+        api.current?.setTheme(themeById(d.theme));
+      }
+    };
+    window.addEventListener(PREFS_EVENT, onPrefs);
+    return () => window.removeEventListener(PREFS_EVENT, onPrefs);
+  }, []);
 
   const sync = () => {
     const w = want.current;
@@ -30,7 +46,10 @@ export function HeroScene({ initialTheme }: { initialTheme: ThemeId }) {
     const el = stage.current;
     const cv = canvas.current;
     const focus = el?.parentElement?.querySelector<HTMLElement>('.hero3d__focus');
-    if (!el || !cv || !focus) return;
+    if (!el || !cv || !focus || eco) {
+      setLive(false);
+      return;
+    }
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let stored: string | null = null;
@@ -92,9 +111,9 @@ export function HeroScene({ initialTheme }: { initialTheme: ThemeId }) {
       api.current?.dispose();
       api.current = null;
     };
-    // Сцена создаётся один раз; тема и пауза меняются через api.
+    // Сцена создаётся один раз (и заново — при выходе из режима экономии); тема и пауза меняются через api.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [eco]);
 
   function pickTheme(id: ThemeId) {
     setTheme(id);
@@ -116,9 +135,9 @@ export function HeroScene({ initialTheme }: { initialTheme: ThemeId }) {
   return (
     <>
       <div className="hero3d__stage" ref={stage} data-live={live || undefined} aria-hidden="true">
-        <canvas ref={canvas} className="hero3d__canvas" />
+        <canvas key={eco ? 'eco' : 'live'} ref={canvas} className="hero3d__canvas" />
       </div>
-      <div className="hero3d__ctrl" role="group" aria-label="Оформление">
+      <div className="hero3d__ctrl" role="group" aria-label="Цвет и анимация">
         {THEMES.map((t) => (
           <button
             key={t.id}

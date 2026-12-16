@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { db } from './db';
 import { isRole, type Role } from './roles';
+import { reqInfo, type ReqInfo } from './security';
 import { isStaffLevel, type StaffLevel } from './staff';
 import { imageUrl } from './storage';
 import { isFrame, type Frame } from './types';
@@ -84,19 +85,28 @@ async function aliveOwners(tokens: string[]): Promise<Map<string, number>> {
   return out;
 }
 
-async function newSessionToken(userId: number): Promise<string> {
+async function newSessionToken(userId: number, info?: ReqInfo): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
-  await db()`insert into sessions (token_hash, user_id, expires_at) values (${sha256(token)}, ${userId}, ${expires})`;
+  const i = info ?? (await reqInfo());
+  await db()`
+    insert into sessions (token_hash, user_id, expires_at, device, place, ip_hash, device_key)
+    values (${sha256(token)}, ${userId}, ${expires}, ${i.device}, ${i.place}, ${i.ipHash}, ${i.deviceKey})`;
   return token;
+}
+
+/** Хеш токена текущей сессии — чтобы отметить «это устройство» в списке и не завершить его по ошибке. */
+export async function currentSessionHash(): Promise<string | null> {
+  const t = await readToken();
+  return t ? sha256(t) : null;
 }
 
 /**
  * Вход в аккаунт. Если на устройстве уже кто-то вошёл, его аккаунт не выходит,
  * а переезжает в «сохранённые» — между ними можно переключаться без пароля.
  */
-export async function createSession(userId: number): Promise<void> {
-  const token = await newSessionToken(userId);
+export async function createSession(userId: number, info?: ReqInfo): Promise<void> {
+  const token = await newSessionToken(userId, info);
   const current = await readToken();
   // Текущий — первым; повторы убираем, чтобы не удалить живую сессию как «дубликат».
   const device = [...new Set(current ? [current, ...(await readSaved())] : await readSaved())];
@@ -193,16 +203,21 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const hash = sha256(token);
   const [row] = await db()<{
     id: number; nick: string; role: string; staff_level: number; can_publish_video: boolean;
-    email: string | null; email_verified_at: Date | null; avatar_path: string | null; frame: string; renew: boolean;
+    email: string | null; email_verified_at: Date | null; avatar_path: string | null; frame: string;
+    renew: boolean; touch: boolean;
   }[]>`
     select u.id, u.nick, u.role, u.staff_level, u.can_publish_video, u.email, u.email_verified_at, u.avatar_path, u.frame,
-           s.expires_at < now() + make_interval(days => ${EXTEND_WHEN_LEFT_DAYS}) as renew
+           s.expires_at < now() + make_interval(days => ${EXTEND_WHEN_LEFT_DAYS}) as renew,
+           s.last_seen_at < now() - interval '5 minutes' as touch
     from sessions s join users u on u.id = s.user_id
     where s.token_hash = ${hash} and s.expires_at > now() and u.banned_at is null`;
   if (!row || !isRole(row.role)) return null;
-  // Пока аккаунтом пользуются, вход не слетает.
+  // Пока аккаунтом пользуются, вход не слетает. «Был в сети» в списке устройств — с точностью до 5 минут.
   if (row.renew) {
-    await db()`update sessions set expires_at = now() + make_interval(days => ${SESSION_DAYS}) where token_hash = ${hash}`;
+    await db()`update sessions set expires_at = now() + make_interval(days => ${SESSION_DAYS}), last_seen_at = now()
+               where token_hash = ${hash}`;
+  } else if (row.touch) {
+    await db()`update sessions set last_seen_at = now() where token_hash = ${hash}`;
   }
   return {
     id: row.id,

@@ -1,10 +1,11 @@
 'use client';
 
-import { ArrowLeft, Eye, EyeOff, LogIn, MailCheck, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, LogIn, MailCheck, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { login, register } from '@/app/actions/auth';
 import { LogoMark } from '@/components/Logo';
+import { PasswordMeter } from '@/components/PasswordMeter';
 import { keepValues } from '@/lib/form-client';
 
 /** addingTo — ник текущего аккаунта, если человек добавляет ещё один аккаунт на устройство. */
@@ -13,12 +14,62 @@ export function AuthForm({ next, addingTo }: { next: string; addingTo: string | 
   const [loginState, loginAction, loginPending] = useActionState(login, undefined);
   const [regState, regAction, regPending] = useActionState(register, undefined);
   const [show, setShow] = useState(false);
+  const [nick, setNick] = useState('');
+  const [pw, setPw] = useState('');
+  const [backup, setBackup] = useState(false);
 
   const isLogin = mode === 'login';
   const state = isLogin ? loginState : regState;
   const pending = isLogin ? loginPending : regPending;
   const [edit, setEdit] = useState(0);
   const codeStep = !isLogin && regState?.step === 'code' && regState.token && edit < 1;
+  const mfaStep = isLogin && loginState?.step === 'mfa' && loginState.token && edit < 1;
+
+  if (mfaStep) {
+    return (
+      <div className="panel panel--pad">
+        <form onSubmit={keepValues(loginAction)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="auth__logo"><ShieldCheck size={64} strokeWidth={1.6} aria-hidden="true" /></div>
+          <h1 className="h-page" style={{ textAlign: 'center' }}>Второй шаг</h1>
+          <p className="auth-note">
+            <span>
+              {backup
+                ? 'Введите один из резервных кодов, которые вы сохранили при включении защиты. Каждый код срабатывает один раз.'
+                : 'Откройте приложение-аутентификатор и введите 6 цифр для Arrestov.'}
+            </span>
+          </p>
+          <input type="hidden" name="step" value="mfa" />
+          <input type="hidden" name="token" value={loginState.token} />
+          <label className="field">
+            <span className="field__label">{backup ? 'Резервный код' : 'Код из приложения'}</span>
+            <input
+              key={backup ? 'b' : 't'}
+              className="input input--big"
+              name="code"
+              inputMode={backup ? 'text' : 'numeric'}
+              autoComplete="one-time-code"
+              autoCapitalize="off"
+              spellCheck={false}
+              maxLength={backup ? 10 : 7}
+              required
+              autoFocus
+              placeholder={backup ? 'abcd-2345' : '000000'}
+            />
+          </label>
+          <p className="form-error" role="alert">{loginState.error ?? ''}</p>
+          <button type="submit" className="btn btn--accent btn--block" disabled={loginPending}>
+            <LogIn size={18} /> {loginPending ? 'Проверяем…' : 'Войти'}
+          </button>
+          <button type="button" className="link-btn" onClick={() => setBackup((b) => !b)}>
+            {backup ? 'Ввести код из приложения' : 'Нет доступа к приложению? Резервный код'}
+          </button>
+          <button type="button" className="link-btn" onClick={() => setEdit((n) => n + 1)}>
+            Войти заново
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   if (codeStep) {
     return (
@@ -99,6 +150,7 @@ export function AuthForm({ next, addingTo }: { next: string; addingTo: string | 
             maxLength={24}
             pattern="[A-Za-z0-9_]{3,24}"
             placeholder="Name_Surname"
+            onChange={(e) => setNick(e.target.value)}
           />
         </label>
         {!isLogin && (
@@ -129,12 +181,14 @@ export function AuthForm({ next, addingTo }: { next: string; addingTo: string | 
               required
               minLength={isLogin ? 1 : 8}
               maxLength={128}
+              onChange={(e) => setPw(e.target.value)}
             />
             <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Скрыть пароль' : 'Показать пароль'}>
               {show ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
         </label>
+        {!isLogin && <PasswordMeter value={pw} nick={nick} />}
         {!isLogin && (
           <p className="small muted">
             Ник латиницей, как в игре. Пароль — от 8 символов. На одну почту — один аккаунт: на неё придёт код.

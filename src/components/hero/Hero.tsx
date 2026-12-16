@@ -61,7 +61,7 @@ export function Hero({ theme, guest, cases, launcherUrl }: Props) {
               <DiscordIcon size={18} /> Открыть Discord
             </a>
             {launcherUrl && (
-              <a href={launcherUrl} target="_blank" rel="noopener noreferrer" className="btn btn--glass">
+              <a href={launcherUrl} target="_blank" rel="noopener noreferrer" className="btn btn--glass launcher-dl">
                 <MonitorDown size={18} /> Лаунчер
               </a>
             )}

@@ -1,12 +1,14 @@
 'use client';
 
-import { Eye, EyeOff, KeyRound, LogOut, UserPen, UserPlus, Users, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogOut, ShieldCheck, UserPen, UserPlus, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { changePassword, logout, logoutAll } from '@/app/actions/auth';
 import type { SavedAccount } from '@/lib/auth';
 import type { Role } from '@/lib/roles';
+import { Appearance, type Prefs } from './Appearance';
 import { Avatar } from './Avatar';
+import { PasswordMeter } from './PasswordMeter';
 import { RolePill } from './RolePill';
 import { SavedAccounts } from './SavedAccounts';
 import { keepValues } from '@/lib/form-client';
@@ -19,9 +21,10 @@ type Props = {
   variant: 'card' | 'compact';
   avatar: string | null;
   frame: string;
+  prefs: Prefs;
 };
 
-export function AccountMenu({ nick, role, level, saved, variant, avatar, frame }: Props) {
+export function AccountMenu({ nick, role, level, saved, variant, avatar, frame, prefs }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'menu' | 'password'>('menu');
   const open = (m: 'menu' | 'password') => {
@@ -98,9 +101,13 @@ export function AccountMenu({ nick, role, level, saved, variant, avatar, frame }
               <Link href="/login?add=1" className="btn btn--ghost btn--block" onClick={() => dialog.current?.close()}>
                 <UserPlus size={18} /> Добавить аккаунт
               </Link>
+              <Link href="/profile#security" className="btn btn--ghost btn--block" onClick={() => dialog.current?.close()}>
+                <ShieldCheck size={18} /> Безопасность и устройства
+              </Link>
               <button type="button" className="btn btn--ghost btn--block" onClick={() => setMode('password')}>
                 <KeyRound size={18} /> Сменить пароль
               </button>
+              {variant === 'compact' && <Appearance initial={prefs} variant="menu" />}
               <form action={logout}>
                 <button type="submit" className="btn btn--danger btn--block">
                   <LogOut size={18} /> {saved.length > 0 ? `Выйти из ${nick}` : 'Выйти'}
@@ -113,7 +120,7 @@ export function AccountMenu({ nick, role, level, saved, variant, avatar, frame }
               )}
             </>
           ) : (
-            <PasswordForm onDone={() => dialog.current?.close()} />
+            <PasswordForm nick={nick} onDone={() => dialog.current?.close()} />
           )}
         </div>
       </dialog>
@@ -121,9 +128,10 @@ export function AccountMenu({ nick, role, level, saved, variant, avatar, frame }
   );
 }
 
-function PasswordForm({ onDone }: { onDone: () => void }) {
+function PasswordForm({ nick, onDone }: { nick: string; onDone: () => void }) {
   const [state, action, pending] = useActionState(changePassword, undefined);
   const [show, setShow] = useState(false);
+  const [next, setNext] = useState('');
   useEffect(() => {
     if (state?.ok) {
       const t = setTimeout(onDone, 1800);
@@ -139,12 +147,23 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
       <label className="field">
         <span className="field__label">Новый пароль</span>
         <div className="pass">
-          <input className="input" name="next" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={8} maxLength={128} />
+          <input
+            className="input"
+            name="next"
+            type={show ? 'text' : 'password'}
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
           <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Скрыть пароли' : 'Показать пароли'}>
             {show ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
       </label>
+      <PasswordMeter value={next} nick={nick} />
       <p role="status" className={state?.ok ? 'form-ok' : 'form-error'}>{state?.ok ?? state?.error ?? ''}</p>
       <button type="submit" className="btn btn--accent btn--block" disabled={pending}>
         {pending ? 'Сохраняем…' : 'Сохранить'}
