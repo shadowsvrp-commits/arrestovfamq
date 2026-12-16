@@ -1,17 +1,24 @@
-name: CI
+name: SHADER CI
 
 on:
   push:
     branches: [main]
+    paths: ['shader/**', '.github/workflows/shader-ci.yml']
   pull_request:
+    paths: ['shader/**', '.github/workflows/shader-ci.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: shader-ci-${{ github.ref }}
   cancel-in-progress: true
+
+# Проект SHADER лежит в папке shader/
+defaults:
+  run:
+    working-directory: shader
 
 jobs:
   server:
@@ -30,8 +37,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
+        with: { package_json_file: shader/package.json }
       - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: shader/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @shader/server test
 
@@ -62,8 +70,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
+        with: { package_json_file: shader/package.json }
       - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: shader/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - name: Запустить API и интерфейс
@@ -80,9 +89,9 @@ jobs:
         with:
           name: e2e-shots
           path: |
-            tests/e2e/shots
-            api.log
-            vite.log
+            shader/tests/e2e/shots
+            shader/api.log
+            shader/vite.log
 
   desktop:
     name: Приложение и сайт — сборка
@@ -90,8 +99,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
+        with: { package_json_file: shader/package.json }
       - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: shader/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @shader/desktop build
       - run: pnpm --filter @shader/site build
@@ -100,8 +110,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { components: 'clippy, rustfmt' }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: apps/desktop/src-tauri }
-      - working-directory: apps/desktop/src-tauri
+        with: { workspaces: shader/apps/desktop/src-tauri }
+      - working-directory: shader/apps/desktop/src-tauri
         run: |
           cargo fmt --check
           cargo clippy --locked -- -D warnings

@@ -1,14 +1,18 @@
-# Сборка установщиков. Запуск: git tag v0.1.0 && git push origin v0.1.0
+# Сборка установщиков SHADER. Запуск: git tag shader-v0.1.0 && git push origin shader-v0.1.0
 # Перед первым релизом: Settings → Secrets and variables → Actions → Variables → SHADER_API_URL = адрес вашего API (https://…)
-name: Release
+name: SHADER Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['shader-v*']
   workflow_dispatch:
 
 permissions:
   contents: write
+
+defaults:
+  run:
+    working-directory: shader
 
 jobs:
   build:
@@ -25,22 +29,24 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
+        with: { package_json_file: shader/package.json }
       - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: shader/pnpm-lock.yaml }
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev patchelf
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: apps/desktop/src-tauri }
+        with: { workspaces: shader/apps/desktop/src-tauri }
       - run: pnpm install --frozen-lockfile
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_API_URL: ${{ vars.SHADER_API_URL }}
+          VITE_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         with:
-          projectPath: apps/desktop
+          projectPath: shader/apps/desktop
           tauriScript: pnpm tauri
           tagName: ${{ github.ref_name }}
           releaseName: SHADER ${{ github.ref_name }}

@@ -27,6 +27,8 @@ tests/e2e/   Сквозная проверка приложения в брау�
 
 ## Быстрый старт
 
+Проект лежит в папке `shader/` репозитория — все команды ниже выполняются из неё (`cd shader`).
+
 Нужны **Node.js 22+**, **pnpm 10** (`corepack enable`), **PostgreSQL 15+** и **Redis 7+** — проще всего через Docker.
 
 ```bash
@@ -58,15 +60,15 @@ pnpm e2e         # браузер проходит приложение цели
 cd apps/desktop/src-tauri && cargo clippy -- -D warnings
 ```
 
-Всё это же запускает GitHub Actions на каждый push (`.github/workflows/ci.yml`).
+Всё это же запускает GitHub Actions при изменениях в `shader/` (`.github/workflows/shader-ci.yml` в корне репозитория).
 
 ## Выпуск версии
 
 1. В репозитории: **Settings → Secrets and variables → Actions → Variables** → `SHADER_API_URL` = адрес вашего API (`https://…`). Он «зашивается» в приложение при сборке.
 2. Поднимите версию в `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml` и `APP_VERSION` в `apps/desktop/src/lib/platform.ts`, допишите «Историю обновлений» на сайте.
-3. `git tag v0.1.0 && git push origin v0.1.0` — `release.yml` соберёт установщики Windows (.exe/.msi), macOS (.dmg) и Linux (.deb/.AppImage) и создаст черновик релиза. Проверьте и опубликуйте его.
+3. `git tag shader-v0.1.0 && git push origin shader-v0.1.0` — `shader-release.yml` соберёт установщики Windows (.exe/.msi), macOS (.dmg) и Linux (.deb/.AppImage) и создаст черновик релиза. Проверьте и опубликуйте его.
 
-Сайт публикуется на GitHub Pages workflow-ом `pages.yml` (включите **Settings → Pages → Source: GitHub Actions**). Кнопки «Скачать» ведут на последний релиз.
+Сайт публикуется на GitHub Pages workflow-ом `shader-pages.yml` (включите **Settings → Pages → Source: GitHub Actions**). Кнопки «Скачать» ведут на последний релиз.
 
 ## Развёртывание API
 

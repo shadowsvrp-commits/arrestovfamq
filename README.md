@@ -1,8 +1,21 @@
-# Arrestov famq — сайт семьи (Majestic RP)
+# SHADOWS: Arrestov famq и SHADER
+
+В репозитории два проекта:
+
+| Папка | Что это |
+|---|---|
+| корень | **Arrestov famq** — сайт семьи на Majestic RP, с которого всё началось (Next.js, Vercel) |
+| [`shader/`](shader/README.md) | **SHADER** — платформа для общения: приложение для ПК, сервер и сайт проекта |
+
+Vercel собирает только сайт семьи; изменения только в `shader/` его не пересобирают. SHADER проверяется и собирается в GitHub Actions (`.github/workflows/shader-*.yml`).
+
+---
+
+## Arrestov famq — сайт семьи (Majestic RP)
 
 «Много шумишь? Долго сидишь.»
 
-Next.js 16 + PostgreSQL (Supabase) + Supabase Storage. Структура базы и права описаны в [PLAN.md](PLAN.md). Лаунчер для Windows лежит в отдельном открытом репозитории [shadowsvrp-commits/arrestov](https://github.com/shadowsvrp-commits/arrestov), а этот репозиторий — закрытый.
+Next.js 16 + PostgreSQL (Supabase) + Supabase Storage. Структура базы и права описаны в [PLAN.md](PLAN.md). Лаунчер для Windows лежит в отдельном открытом репозитории [shadowsvrp-commits/arrestov](https://github.com/shadowsvrp-commits/arrestov).
 
 | Телефон | ПК |
 |---|---|

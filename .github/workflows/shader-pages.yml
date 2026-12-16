@@ -1,10 +1,10 @@
 # Сайт на GitHub Pages. Включите: Settings → Pages → Source: GitHub Actions
-name: Site
+name: SHADER Site
 
 on:
   push:
     branches: [main]
-    paths: ['apps/site/**', 'packages/brand/**', '.github/workflows/pages.yml']
+    paths: ['shader/apps/site/**', 'shader/packages/brand/**', '.github/workflows/shader-pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,8 +16,14 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+defaults:
+  run:
+    working-directory: shader
+
 jobs:
   deploy:
+    # Пока Pages не включены в настройках, при push шаг пропускается, а не падает
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
@@ -25,8 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
+        with: { package_json_file: shader/package.json }
       - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: shader/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @shader/site build
         env:
@@ -34,6 +41,6 @@ jobs:
           VITE_RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/latest
           VITE_ISSUES_URL: ${{ github.server_url }}/${{ github.repository }}/issues
       - uses: actions/upload-pages-artifact@v4
-        with: { path: apps/site/dist }
+        with: { path: shader/apps/site/dist }
       - id: deployment
         uses: actions/deploy-pages@v4

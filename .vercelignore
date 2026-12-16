@@ -1,3 +1,6 @@
 # Vercel собирает только сайт (папки в корне репозитория)
 /docs
 /assets
+# Проект SHADER собирается отдельно (GitHub Actions)
+/shader
+/.github
