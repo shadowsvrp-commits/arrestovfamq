@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: API — тесты
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: shader, POSTGRES_PASSWORD: shader-dev, POSTGRES_DB: shader_test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U shader" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shader/server test
+
+  e2e:
+    name: Приложение — сквозная проверка в браузере
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: shader, POSTGRES_PASSWORD: shader-dev, POSTGRES_DB: shader }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U shader" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgres://shader:shader-dev@127.0.0.1:5432/shader
+      REDIS_URL: redis://127.0.0.1:6379/0
+      PUBLIC_URL: http://localhost:4000
+      CORS_ORIGINS: http://localhost:1420
+      OUTBOX_DIR: var/outbox
+      MEDIA_DIR: var/media
+      PASSKEY_RP_ID: localhost
+      PASSKEY_ORIGINS: http://localhost:1420
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Запустить API и интерфейс
+        run: |
+          pnpm --filter @shader/server build
+          (cd apps/server && nohup node dist/src/main.js > ../../api.log 2>&1 &)
+          (nohup pnpm --filter @shader/desktop dev > vite.log 2>&1 &)
+          for i in $(seq 60); do curl -sf localhost:4000/health && curl -sf localhost:1420 >/dev/null && exit 0; sleep 1; done
+          cat api.log vite.log; exit 1
+      - run: pnpm e2e
+        env: { SHADER_OUTBOX: apps/server/var/outbox }
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots
+          path: |
+            tests/e2e/shots
+            api.log
+            vite.log
+
+  desktop:
+    name: Приложение и сайт — сборка
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shader/desktop build
+      - run: pnpm --filter @shader/site build
+      - name: Системные библиотеки Tauri
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: 'clippy, rustfmt' }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - working-directory: apps/desktop/src-tauri
+        run: |
+          cargo fmt --check
+          cargo clippy --locked -- -D warnings

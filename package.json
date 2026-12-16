@@ -1,0 +1,23 @@
+{
+  "name": "shader",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SHADER — платформа для общения, сообществ и игр от SHADOWS",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:server": "pnpm --filter @shader/server dev",
+    "dev:desktop": "pnpm --filter @shader/desktop dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "brand": "pnpm --filter @shader/brand render",
+    "e2e": "node tests/e2e/app.e2e.mjs",
+    "dev:site": "pnpm --filter @shader/site dev"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

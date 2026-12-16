@@ -1,0 +1,23 @@
+{
+  "name": "@shader/brand",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Знак SHADER, цвета и шрифты",
+  "exports": {
+    "./bat": "./bat.mjs",
+    "./tokens.css": "./tokens.css",
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "three": "^0.187.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/unbounded": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2"
+  }
+}

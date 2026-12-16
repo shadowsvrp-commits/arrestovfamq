@@ -1,0 +1,61 @@
+/* SHADER — дизайн-токены. Графит и серебро; тема меняет только оттенок акцента и фона. */
+:root {
+  --bg-0: #060607;
+  --bg-1: #0b0b0d;
+  --bg-2: #111215;
+  --bg-3: #17181c;
+  --bg-4: #1e1f24;
+  --bg-5: #26282e;
+  --glass: rgba(22, 23, 27, 0.72);
+  --line: rgba(255, 255, 255, 0.06);
+  --line-2: rgba(255, 255, 255, 0.11);
+  --line-3: rgba(255, 255, 255, 0.18);
+  --text: #eceef2;
+  --text-2: #a8acb5;
+  --text-3: #6c7079;
+  --accent: #d7dae0;
+  --accent-2: #9da2ac;
+  --accent-ink: #0b0b0d;
+  --tint: 215 218 224;
+  --chrome: linear-gradient(180deg, #ffffff 0%, #e3e5e9 32%, #a9aeb7 52%, #cfd2d8 72%, #f3f4f6 100%);
+  --chrome-text: linear-gradient(180deg, #ffffff 10%, #dfe1e6 44%, #8f949d 60%, #e8eaed 92%);
+  --ok: #57cf8f;
+  --idle: #e2b454;
+  --dnd: #e46a6a;
+  --offline: #6c7079;
+  --danger: #ea6a6a;
+  --warn: #e2b454;
+  --r-s: 8px;
+  --r: 12px;
+  --r-l: 18px;
+  --r-xl: 24px;
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 48px rgba(0, 0, 0, 0.5);
+  --font-ui: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-brand: 'Unbounded Variable', 'Unbounded', 'Manrope Variable', sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 140ms;
+  --mid: 240ms;
+}
+
+/* Темы: мягкие, без кислотных цветов */
+[data-theme='silver'] { --accent: #eef0f3; --accent-2: #b8bcc4; --tint: 238 240 243; }
+[data-theme='amethyst'] { --accent: #c9bdf2; --accent-2: #8f83b8; --tint: 201 189 242; --bg-2: #121118; --bg-3: #18171f; --bg-4: #1f1d27; }
+[data-theme='ice'] { --accent: #bcd6ee; --accent-2: #7f9bb5; --tint: 188 214 238; --bg-2: #101318; --bg-3: #161a20; --bg-4: #1c2128; }
+[data-theme='crimson'] { --accent: #e7b7bd; --accent-2: #a87d84; --tint: 231 183 189; --bg-2: #141112; --bg-3: #1a1617; --bg-4: #221c1e; }
+[data-theme='emerald'] { --accent: #b6dcc8; --accent-2: #7da291; --tint: 182 220 200; --bg-2: #101412; --bg-3: #161b18; --bg-4: #1c221f; }
+
+/* Экономия ресурсов: без размытия, теней, анимаций и декоративного 3D */
+[data-effects='off'] *, [data-effects='off'] *::before, [data-effects='off'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  backdrop-filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-effects='on']) *, :root:not([data-effects='on']) *::before, :root:not([data-effects='on']) *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@shader/site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Сайт SHADER: о проекте, скачивание, инструкции, документы",
+  "scripts": {
+    "dev": "vite --port 1430",
+    "build": "vite build",
+    "preview": "vite preview --port 1430"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/unbounded": "^5.3.1",
+    "@shader/brand": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

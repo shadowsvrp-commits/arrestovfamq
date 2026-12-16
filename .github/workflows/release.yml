@@ -1,0 +1,49 @@
+# Сборка установщиков. Запуск: git tag v0.1.0 && git push origin v0.1.0
+# Перед первым релизом: Settings → Secrets and variables → Actions → Variables → SHADER_API_URL = адрес вашего API (https://…)
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Сборка ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, args: '' }
+          - { name: macOS Apple Silicon, os: macos-latest, args: '--target aarch64-apple-darwin' }
+          - { name: macOS Intel, os: macos-latest, args: '--target x86_64-apple-darwin' }
+          - { name: Linux, os: ubuntu-22.04, args: '' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - run: pnpm install --frozen-lockfile
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_API_URL: ${{ vars.SHADER_API_URL }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: SHADER ${{ github.ref_name }}
+          releaseBody: Что нового — в разделе «История обновлений» на сайте. Проверьте контрольные суммы файлов перед установкой.
+          releaseDraft: true
+          args: ${{ matrix.args }}

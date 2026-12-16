@@ -1,0 +1,42 @@
+# Локальная разработка: база и Redis.  docker compose up -d
+# Весь сервер целиком (как в продакшене):  APP_SECRET=$(openssl rand -base64 32) docker compose --profile api up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: shader
+      POSTGRES_PASSWORD: shader-dev
+      POSTGRES_DB: shader
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "shader"], interval: 5s, retries: 10 }
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redis:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+
+  api:
+    profiles: [api]
+    build: { context: ., dockerfile: apps/server/Dockerfile }
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://shader:shader-dev@db:5432/shader
+      REDIS_URL: redis://redis:6379/0
+      APP_SECRET: ${APP_SECRET:?Задайте APP_SECRET (openssl rand -base64 32)}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:4000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:1420,tauri://localhost,http://tauri.localhost,https://tauri.localhost}
+      SMTP_URL: ${SMTP_URL:?Задайте SMTP_URL (smtp://user:pass@host:587)}
+      MAIL_FROM: ${MAIL_FROM:-SHADER <no-reply@example.com>}
+      PASSKEY_RP_ID: ${PASSKEY_RP_ID:-localhost}
+      PASSKEY_ORIGINS: ${PASSKEY_ORIGINS:-http://localhost:1420}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    ports: ["127.0.0.1:4000:4000"]
+    volumes: [media:/data]
+
+volumes: { db: {}, redis: {}, media: {} }
