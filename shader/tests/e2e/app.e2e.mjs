@@ -2,7 +2,7 @@
 // Нужны запущенные API (с OUTBOX_DIR — письма складываются в файлы) и интерфейс (pnpm dev:desktop).
 //   SHADER_OUTBOX=apps/server/var/outbox APP_URL=http://localhost:1420 API_URL=http://localhost:4000 pnpm e2e
 import { createHmac } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -25,7 +25,7 @@ const U2 = { username: `crow_${tag}`, email: `crow_${tag}@example.test`, passwor
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'OK  ' : 'FAIL'} ${m}`); if (!c) fails++; };
-const letters = (to) => readdirSync(OUT).sort().map((f) => JSON.parse(readFileSync(join(OUT, f), 'utf8'))).filter((l) => l.to === to);
+const letters = (to) => (existsSync(OUT) ? readdirSync(OUT) : []).sort().map((f) => JSON.parse(readFileSync(join(OUT, f), 'utf8'))).filter((l) => l.to === to);
 const codeFor = (to) => { const l = letters(to).reverse().find((x) => /Код SHADER: \d{6}/.test(x.text)); return /Код SHADER: (\d{6})/.exec(l?.text ?? '')?.[1]; };
 async function waitCode(to, before) { for (let i = 0; i < 40; i++) { const n = letters(to).length; if (n > before) return codeFor(to); await new Promise((r) => setTimeout(r, 150)); } throw new Error('нет письма для ' + to); }
 
