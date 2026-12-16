@@ -64,3 +64,49 @@
   .land__features li:last-child { grid-column: 1 / -1; }
   .land__bat { top: 30%; }
 }
+
+/* Кнопки: Windows и телефон */
+.land__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+button.land__btn { cursor: pointer; font-family: inherit; }
+.land__btn--ghost {
+  background: rgba(17, 17, 19, .6); color: var(--text); border-color: rgba(255, 255, 255, .16);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .45); backdrop-filter: blur(10px);
+}
+.land__done {
+  margin: 0; display: inline-flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 24px; border-radius: 999px;
+  background: rgba(61, 220, 151, .1); border: 1px solid rgba(61, 220, 151, .35); color: var(--ok, #3ddc97); font-weight: 800;
+}
+
+/* Окно с шагами установки и QR-кодом; на телефоне — лист снизу */
+.land__sheet {
+  width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, .1); background: #111114; color: var(--text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
+}
+.land__sheet::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(4px); }
+.land__sheet[open] { animation: land-sheet .22s var(--ease, ease) both; }
+@keyframes land-sheet { from { opacity: 0; transform: translateY(16px); } }
+.land__sheet-in { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 26px 22px 24px; text-align: left; }
+.land__sheet h2 { margin: 0; padding-right: 36px; font-family: var(--display); font-weight: 600; font-size: 19px; }
+.land__x {
+  position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, .1); background: none; color: var(--muted); cursor: pointer;
+}
+.land__x:hover { color: var(--text); }
+.land__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: step; }
+.land__steps li {
+  display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; line-height: 1.4; font-weight: 600; font-size: 15px;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06);
+}
+.land__ico {
+  width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 20px;
+  background: var(--chrome, linear-gradient(180deg, #fbfbfc, #c9cdd3)); color: #0a0a0b;
+}
+.land__hint { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.land__hint--host { text-align: center; font-weight: 800; color: var(--text); letter-spacing: .02em; }
+.land__qr { display: block; width: min(240px, 70vw); height: auto; margin: 4px auto 0; border-radius: 12px; }
+@media (max-width: 560px) {
+  .land__sheet { width: 100%; max-width: none; margin: auto 0 0; border-radius: 24px 24px 0 0; border-bottom: 0; }
+  .land__sheet-in { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  @keyframes land-sheet { from { transform: translateY(100%); } }
+}

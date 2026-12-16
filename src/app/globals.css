@@ -2463,3 +2463,14 @@ body::before {
 .cta--shader .cta__tile { background: #050506; border-right: 1px solid var(--line-2); }
 .cta--shader:hover { border-color: rgba(255, 255, 255, .22); }
 .icon-btn--shader { background: #050506; }
+
+/* ── SHADER на телефоне (экран «Домой») ── */
+/* Страница уходит на главную или в приложение — не мигаем её содержимым */
+[data-leaving] body { visibility: hidden; }
+[data-app='phone'] { -webkit-tap-highlight-color: transparent; }
+[data-app='phone'] body { overscroll-behavior-y: none; }
+a, button, summary, label { touch-action: manipulation; }
+/* iPhone приближает страницу, если шрифт поля меньше 16 px */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), textarea, select { font-size: max(16px, 1em); }
+}

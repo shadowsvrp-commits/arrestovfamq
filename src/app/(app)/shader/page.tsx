@@ -1,10 +1,10 @@
 import { AppWindow, ArrowRight, BookOpenText, FileSignature, LogIn, Mic, Network, Server, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { AppLink } from '@/components/AppLink';
 import { AppIcon } from '@/components/shader/AppIcon';
 import { getCurrentUser } from '@/lib/auth';
-import { isAppUA } from '@/lib/config';
+import { appMode, PHONE_COOKIE } from '@/lib/config';
 import { db } from '@/lib/db';
 import { getApps, serverCards } from '@/lib/shader/server';
 
@@ -28,7 +28,7 @@ const TILES = [
 
 export default async function ShaderHome() {
   const me = await getCurrentUser();
-  const inApp = isAppUA((await headers()).get('user-agent') ?? '');
+  const inApp = !!appMode((await headers()).get('user-agent') ?? '', (await cookies()).get(PHONE_COOKIE)?.value);
   const apps = (await getApps()).filter((a) => !(inApp && a.kind === 'launcher'));
 
   if (!me) {

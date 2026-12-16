@@ -19,6 +19,27 @@ export function appVersion(ua: string): number[] | null {
 /** true — запрос из приложения SHADER. Это не защита (заголовок можно подделать), а выбор вида: сайт или приложение. */
 export const isAppUA = (ua: string) => APP_UA.test(ua);
 
+/**
+ * SHADER на телефоне — веб-приложение на экране «Домой». Своего User-Agent у него нет, поэтому при запуске
+ * (адрес /m из манифеста) ставится эта метка. Как и метка в User-Agent, это выбор вида, а не защита.
+ * Если страницу с меткой открыть во вкладке браузера, а не с экрана «Домой», она сама уходит на главную сайта.
+ */
+export const PHONE_COOKIE = 'sh_phone';
+export const isPhoneApp = (cookie: string | undefined) => cookie === '1';
+
+/** Вид приложения: 'desktop' — SHADER для Windows, 'phone' — с экрана «Домой», null — обычный браузер. */
+export function appMode(ua: string, phoneCookie: string | undefined): 'desktop' | 'phone' | null {
+  if (isAppUA(ua)) return 'desktop';
+  return isPhoneApp(phoneCookie) ? 'phone' : null;
+}
+
+/** Телефон по User-Agent — чтобы на главной первой показать нужную кнопку. */
+export function phoneOS(ua: string): 'ios' | 'android' | null {
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && /Mobile\//.test(ua))) return 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return null;
+}
+
 /** true — это приложение версии ниже min. */
 export function appOlderThan(ua: string, min: number[]): boolean {
   const v = appVersion(ua);

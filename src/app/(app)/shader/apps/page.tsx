@@ -1,11 +1,11 @@
-import { Clock, Download, ExternalLink, MonitorCheck } from 'lucide-react';
+import { Clock, Download, ExternalLink, Monitor, MonitorCheck } from 'lucide-react';
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { AppLink } from '@/components/AppLink';
 import { AppIcon } from '@/components/shader/AppIcon';
 import { AppsAdmin } from '@/components/shader/AppsAdmin';
 import { getCurrentUser } from '@/lib/auth';
-import { isAppUA } from '@/lib/config';
+import { appMode, PHONE_COOKIE } from '@/lib/config';
 import { getApps, type ShApp } from '@/lib/shader/server';
 import { getLauncherUrl } from '@/lib/settings';
 import { can } from '@/lib/staff';
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Программы' };
 
 export default async function AppsPage() {
   const me = await getCurrentUser();
-  const inLauncher = isAppUA((await headers()).get('user-agent') ?? '');
+  const mode = appMode((await headers()).get('user-agent') ?? '', (await cookies()).get(PHONE_COOKIE)?.value);
   const admin = !!me && can(me.staffLevel, 'settings');
   const [apps, launcherUrl] = await Promise.all([getApps(admin), getLauncherUrl()]);
   const shown = apps.filter((a) => a.enabled);
@@ -34,7 +34,7 @@ export default async function AppsPage() {
               <p className="sh-app__tag">{a.tagline}</p>
               {a.about && <p className="sh-muted sh-app__about">{a.about}</p>}
             </div>
-            <div className="sh-app__act"><AppAction app={a} launcherUrl={launcherUrl} inLauncher={inLauncher} /></div>
+            <div className="sh-app__act"><AppAction app={a} launcherUrl={launcherUrl} mode={mode} /></div>
           </article>
         ))}
       </div>
@@ -43,8 +43,13 @@ export default async function AppsPage() {
   );
 }
 
-function AppAction({ app, launcherUrl, inLauncher }: { app: ShApp; launcherUrl: string; inLauncher: boolean }) {
+function AppAction({ app, launcherUrl, mode }: { app: ShApp; launcherUrl: string; mode: 'desktop' | 'phone' | null }) {
+  const inLauncher = mode === 'desktop';
   if (app.kind === 'soon') return <span className="btn btn--ghost btn--sm" aria-disabled="true"><Clock size={16} /> Скоро</span>;
+  // На телефоне программы для Windows не скачать — только подсказка.
+  if (mode === 'phone' && (app.kind === 'launcher' || app.kind === 'download')) {
+    return <span className="sh-chip"><Monitor size={15} aria-hidden="true" /> Для компьютера</span>;
+  }
   if (app.kind === 'launcher') {
     if (inLauncher) return <span className="sh-chip sh-chip--ok"><MonitorCheck size={15} aria-hidden="true" /> Установлено</span>;
     if (!launcherUrl) return <span className="btn btn--ghost btn--sm" aria-disabled="true"><Clock size={16} /> Скоро</span>;

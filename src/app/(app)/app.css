@@ -1,6 +1,11 @@
 /* Приложение SHADER: графит и серебро, раскладка как в Discord. Токены — общие (globals.css). */
 
-.sh { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
+.sh {
+  /* Высота шапки с вырезом экрана телефона; нижние вкладки — только на узком экране */
+  --top-h: calc(56px + env(safe-area-inset-top, 0px));
+  --tabs-h: 0px;
+  min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+}
 .sh-muted { color: var(--muted); }
 .sh-small { font-size: 12.5px; line-height: 1.45; }
 .sh-kicker { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2, var(--muted)); }
@@ -10,8 +15,9 @@
 
 /* ── Верхняя панель ── */
 .sh-top {
-  position: sticky; top: 0; z-index: 40; height: 56px; flex: none;
-  display: flex; align-items: center; gap: 18px; padding: 0 16px;
+  position: sticky; top: 0; z-index: 40; height: var(--top-h); flex: none;
+  display: flex; align-items: center; gap: 18px;
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
   background: rgba(6, 6, 7, .82); backdrop-filter: blur(16px) saturate(1.2);
   border-bottom: 1px solid var(--line);
 }
@@ -46,11 +52,37 @@
   .sh-nav__link { padding: 0 11px; }
   .sh-nav__link span { display: none; }
 }
+/* Телефон: разделы — вкладками снизу, как в приложениях. Внутри сервера вкладки прячутся: там чат и своё меню каналов. */
 @media (max-width: 720px) {
-  .sh-top { gap: 8px; padding: 0 10px; }
+  .sh { --tabs-h: calc(62px + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--tabs-h); }
+  .sh:has(.sh-server) { --tabs-h: 0px; }
+  .sh:has(.sh-server) .sh-nav { display: none; }
+  /* Размытие шапки делает её «рамкой» для закреплённых элементов — тогда вкладки уехали бы вверх */
+  .sh-top {
+    gap: 8px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));
+    background: #060607; backdrop-filter: none;
+  }
+  .sh-nav {
+    position: fixed; z-index: 42; left: 0; right: 0; bottom: 0; height: var(--tabs-h);
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; align-items: start;
+    padding: 6px max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(6px, env(safe-area-inset-left, 0px));
+    background: rgba(6, 6, 7, .9); backdrop-filter: blur(18px) saturate(1.2);
+    border-top: 1px solid var(--line);
+  }
+  .sh-nav__link {
+    flex-direction: column; justify-content: center; gap: 4px; height: 50px; padding: 0; border-radius: 14px;
+    font-size: 10px; font-weight: 700; letter-spacing: -.025em; -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .sh-nav__link span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-nav__link svg { width: 22px; height: 22px; padding: 2px 10px; box-sizing: content-box; border-radius: 999px; transition: background .15s; }
+  .sh-nav__link:hover { background: none; }
+  .sh-nav__link[aria-current='page'] { background: none; box-shadow: none; }
+  .sh-nav__link[aria-current='page'] svg { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+}
+@media (max-width: 360px) {
   .sh-brand__word { display: none; }
-  .sh-nav { overflow-x: auto; scrollbar-width: none; }
-  .sh-nav__link { padding: 0 9px; flex: none; }
+  .sh-nav__link { font-size: 9px; letter-spacing: -.035em; }
+  .sh-nav__link svg { padding: 2px 8px; }
 }
 
 /* ── Страницы (главная, программы, серверы) ── */
@@ -148,7 +180,7 @@
 
 /* ── Сервер ── */
 .sh-server {
-  flex: none; height: calc(100dvh - 56px); overflow: hidden;
+  flex: none; height: calc(100dvh - var(--top-h)); overflow: hidden;
   display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--bg-2, #0b0b0d);
 }
 .sh-server[data-members] { grid-template-columns: auto minmax(0, 1fr) 248px; }
@@ -213,7 +245,8 @@
 .sh-voicebar__ch { color: var(--muted); font-size: 12.5px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-voicebar__err { padding: 8px 14px; font-size: 12.5px; color: var(--danger); border-top: 1px solid var(--line); }
 .sh-me {
-  flex: none; display: flex; align-items: center; gap: 8px; padding: 8px; background: #08080a; border-top: 1px solid var(--line);
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
+  background: #08080a; border-top: 1px solid var(--line);
 }
 .sh-me__name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .sh-me__name b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -242,11 +275,11 @@
 @media (max-width: 900px) {
   .sh-server, .sh-server[data-members] { grid-template-columns: minmax(0, 1fr); }
   .sh-left {
-    position: fixed; z-index: 50; top: 56px; bottom: 0; left: 0; transform: translateX(-105%);
+    position: fixed; z-index: 50; top: var(--top-h); bottom: 0; left: 0; transform: translateX(-105%);
     transition: transform .22s var(--ease, ease); box-shadow: 20px 0 60px rgba(0, 0, 0, .6);
   }
   .sh-server[data-drawer='channels'] .sh-left { transform: none; }
-  .sh-scrim { position: fixed; inset: 56px 0 0; z-index: 45; background: rgba(0, 0, 0, .55); }
+  .sh-scrim { position: fixed; inset: var(--top-h) 0 0; z-index: 45; background: rgba(0, 0, 0, .55); }
   .sh-server[data-drawer='channels'] .sh-scrim { display: block; }
   .sh-channels { width: min(280px, calc(100vw - 72px)); }
   .sh-only-mobile { display: inline-grid !important; }
@@ -254,7 +287,7 @@
 @media (max-width: 1100px) {
   .sh-server[data-members] { grid-template-columns: auto minmax(0, 1fr); }
   .sh-server[data-members] .sh-members {
-    position: fixed; z-index: 44; top: 56px; right: 0; bottom: 0; width: 260px; box-shadow: -20px 0 60px rgba(0, 0, 0, .6);
+    position: fixed; z-index: 44; top: var(--top-h); right: 0; bottom: 0; width: 260px; box-shadow: -20px 0 60px rgba(0, 0, 0, .6);
   }
 }
 @media (max-width: 900px) {
@@ -323,7 +356,7 @@
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer;
   background: var(--silver-btn, var(--accent)); color: var(--accent-ink); font-weight: 800; font-size: 13px; box-shadow: var(--shadow-2);
 }
-.sh-compose { flex: none; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.sh-compose { flex: none; padding: 0 16px max(16px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 6px; }
 .sh-compose__mode {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px;
   background: var(--panel-2); border-radius: 10px 10px 0 0; font-size: 13px; color: var(--muted); margin-bottom: -6px;
