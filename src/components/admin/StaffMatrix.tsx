@@ -3,16 +3,13 @@ import { PERM, STAFF_LABEL, STAFF_LEVELS, type Perm } from '@/lib/staff';
 
 const ROWS: { perm: Perm; label: string }[] = [
   { perm: 'panel', label: 'Админка, список аккаунтов' },
-  { perm: 'event', label: 'Сбор: создать и изменить' },
-  { perm: 'deleteContent', label: 'Удалять дела и ролики' },
-  { perm: 'videoAccess', label: 'Выдавать доступ к видео' },
+  { perm: 'deleteContent', label: 'Удалять документы' },
   { perm: 'ban', label: 'Блокировать аккаунты и почты' },
   { perm: 'familyRoles', label: 'Роли в семье (3 — до Senior, 4 — до Curator, 5+ — все)' },
   { perm: 'tree', label: 'Редактировать «Состав»' },
   { perm: 'resetPassword', label: 'Сбрасывать пароли' },
   { perm: 'laws', label: 'Загружать законы' },
   { perm: 'staffAssign', label: 'Назначать админов ниже себя' },
-  { perm: 'blacklistModerate', label: 'Удалять записи ЧС' },
   { perm: 'settings', label: 'Настройки: лаунчер, почта' },
 ];
 
@@ -49,8 +46,7 @@ export function StaffMatrix({ myLevel }: { myLevel: number }) {
         </table>
       </div>
       <p className="small muted">
-        Действовать можно только над аккаунтами с уровнем ниже своего. Добавлять людей в ЧС семьи могут Boss и Deputy Boss
-        (роль в семье) и Management.
+        Действовать можно только над аккаунтами с уровнем ниже своего.
       </p>
     </details>
   );

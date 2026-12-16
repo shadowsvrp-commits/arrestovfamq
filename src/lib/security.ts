@@ -50,7 +50,7 @@ export function deviceLabel(ua: string): string {
                 ? 'Linux'
                 : '';
   const app = /ArrestovLauncher\//.test(ua)
-    ? 'Лаунчер Arrestov'
+    ? 'Приложение SHADER'
     : /YaBrowser\//.test(ua)
       ? 'Яндекс Браузер'
       : /OPR\/|Opera/.test(ua)
@@ -149,11 +149,11 @@ export async function securityMail(userId: number, subject: string, lines: strin
       'Если это были не вы — смените пароль и завершите чужие сеансы в профиле:',
       `${origin}/profile#security`,
       '',
-      '— Arrestov famq',
+      '— SHADER',
     ]
       .filter((l, i, a) => l !== '' || a[i - 1] !== '')
       .join('\n');
-    await sendMail(u.email, `Arrestov: ${subject}`, text);
+    await sendMail(u.email, `SHADER: ${subject}`, text);
   } catch {
     // не мешаем основному действию
   }

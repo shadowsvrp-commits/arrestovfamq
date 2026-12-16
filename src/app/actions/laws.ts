@@ -95,7 +95,7 @@ export async function toggleLawFav(code: unknown, num: unknown): Promise<{ ok: b
   return { ok: true, fav: true };
 }
 
-/** Закрепить статью в быстром доступе для всей семьи (уровень «законы» в админке). */
+/** Закрепить статью в быстром доступе для всех (уровень «законы» в админке). */
 export async function toggleLawPin(code: unknown, num: unknown): Promise<{ ok: boolean; pinned?: boolean; error?: string }> {
   const me = await staffWith('laws');
   if (!me) return { ok: false, error: 'Закреплять может админ с правом на законы' };
@@ -110,7 +110,7 @@ export async function toggleLawPin(code: unknown, num: unknown): Promise<{ ok: b
   return { ok: true, pinned: true };
 }
 
-/** Человек скопировал, открыл по ссылке или отправил статью — для «Чаще всего в семье». */
+/** Человек скопировал, открыл по ссылке или отправил статью — для «Чаще всего открывают». */
 export async function lawUsed(code: unknown, num: unknown): Promise<void> {
   const me = await memberOrNull();
   if (!me || !isLawKey(code, num)) return;

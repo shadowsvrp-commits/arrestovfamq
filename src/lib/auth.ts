@@ -8,7 +8,6 @@ import { reqInfo, type ReqInfo } from './security';
 import { isStaffLevel, type StaffLevel } from './staff';
 import { imageUrl } from './storage';
 import { isFrame, type Frame } from './types';
-import { levelInfo } from './xp';
 
 const PROD = process.env.NODE_ENV === 'production';
 /** Активный аккаунт. */
@@ -36,7 +35,7 @@ export type CurrentUser = {
   frame: Frame;
 };
 
-export type SavedAccount = { id: number; nick: string; role: Role; level: number };
+export type SavedAccount = { id: number; nick: string; role: Role };
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -182,18 +181,17 @@ export const getSavedAccounts = cache(async (): Promise<SavedAccount[]> => {
   const saved = await readSaved();
   if (saved.length === 0) return [];
   const hashes = saved.map(sha256);
-  const rows = await db()<{ token_hash: string; id: number; nick: string; role: string; xp: number | null }[]>`
-    select s.token_hash, u.id, u.nick, u.role, st.xp
+  const rows = await db()<{ token_hash: string; id: number; nick: string; role: string }[]>`
+    select s.token_hash, u.id, u.nick, u.role
     from sessions s
     join users u on u.id = s.user_id
-    left join user_stats st on st.user_id = u.id
     where s.token_hash = any(${hashes}) and s.expires_at > now() and u.banned_at is null`;
   const me = await getCurrentUser();
   const order = new Map(hashes.map((h, i) => [h, i]));
   return rows
     .filter((r) => isRole(r.role) && r.id !== me?.id)
     .sort((a, b) => order.get(a.token_hash)! - order.get(b.token_hash)!)
-    .map((r) => ({ id: r.id, nick: r.nick, role: r.role as Role, level: levelInfo(r.xp ?? 0).level }));
+    .map((r) => ({ id: r.id, nick: r.nick, role: r.role as Role }));
 });
 
 /** Текущий пользователь по cookie. Кешируется на время одного запроса. */

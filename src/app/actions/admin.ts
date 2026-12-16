@@ -5,7 +5,6 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { isClientId } from '@/lib/discord';
 import { encryptSecret, parseEmail, sendMail } from '@/lib/email';
-import { fromMskInput } from '@/lib/format';
 import { staffWith } from '@/lib/guard';
 import { hashPassword } from '@/lib/password';
 import { isRole, type Role } from '@/lib/roles';
@@ -74,15 +73,6 @@ export async function setStaffLevel(userId: number, level: number): Promise<Res>
   return { ok: true };
 }
 
-export async function setVideoAccess(userId: number, on: boolean): Promise<Res> {
-  const g = await guardTarget('videoAccess', userId, true);
-  if ('error' in g) return { ok: false, error: g.error ?? 'Ошибка' };
-  await db()`update users set can_publish_video = ${on === true} where id = ${g.t.id}`;
-  revalidatePath('/admin');
-  revalidatePath('/video');
-  return { ok: true };
-}
-
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 
 export async function resetPassword(userId: number): Promise<{ ok: true; password: string } | { ok: false; error: string }> {
@@ -140,28 +130,6 @@ export async function banEmail(_prev: FormState, form: FormData): Promise<FormSt
   return { ok: `${e.email} больше нельзя использовать для регистрации` };
 }
 
-// ───────── Сбор ─────────
-
-export async function saveEvent(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await staffWith('event');
-  if (!me) return { error: 'Нет доступа' };
-  const title = String(form.get('title') ?? '').trim().replace(/\s+/g, ' ');
-  const startsAt = fromMskInput(String(form.get('when') ?? ''));
-  const mode = form.get('mode') === 'new' ? 'new' : 'update';
-  if (!title || title.length > 60) return { error: 'Название: от 1 до 60 символов' };
-  if (!startsAt) return { error: 'Укажите дату и время' };
-
-  const [current] = await db()<{ id: number }[]>`select id from events order by id desc limit 1`;
-  if (mode === 'update' && current) {
-    await db()`update events set title = ${title}, starts_at = ${startsAt} where id = ${current.id}`;
-  } else {
-    await db()`insert into events (title, starts_at, created_by) values (${title}, ${startsAt}, ${me.id})`;
-  }
-  revalidatePath('/');
-  revalidatePath('/admin');
-  return { ok: mode === 'new' || !current ? 'Новый сбор создан, список участников пуст' : 'Сбор обновлён' };
-}
-
 // ───────── Настройки сайта ─────────
 
 export async function saveLauncherUrl(_prev: FormState, form: FormData): Promise<FormState> {
@@ -201,7 +169,7 @@ export async function saveMailSettings(_prev: FormState, form: FormData): Promis
     ['mail_host', host],
     ['mail_port', String(port)],
     ['mail_user', user],
-    ['mail_from', from || `Arrestov <${user}>`],
+    ['mail_from', from || `SHADER <${user}>`],
   ];
   if (pass) {
     const box = encryptSecret(pass.replace(/\s+/g, ''));
@@ -231,7 +199,7 @@ export async function sendTestMail(): Promise<{ ok: true; to: string } | { ok: f
   const [row] = await db()<{ email: string | null }[]>`select email from users where id = ${me.id}`;
   if (!row?.email) return { ok: false, error: 'Сначала привяжите почту к своему аккаунту' };
   try {
-    await sendMail(row.email, 'Arrestov: тестовое письмо', 'Почта для кодов настроена правильно.');
+    await sendMail(row.email, 'SHADER: тестовое письмо', 'Почта для кодов настроена правильно.');
     return { ok: true, to: row.email };
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';

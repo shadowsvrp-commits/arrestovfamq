@@ -1,5 +1,6 @@
 /** Знак SHADER: плоская летучая мышь (SVG) и 3D-знак (картинка, отрендеренная заранее). */
-const PATH =
+/** Контур знака в рамке viewBox="-500 0 1000 300". */
+export const BAT_PATH =
   'M0 92L36 14L60 88L96 98L182 80L318 36L496 4L438 104L432 172L362 116L326 204L262 132L216 220L162 152L104 186L56 200L0 296L-56 200L-104 186L-162 152L-216 220L-262 132L-326 204L-362 116L-432 172L-438 104L-496 4L-318 36L-182 80L-96 98L-60 88L-36 14Z';
 
 export function BatMark({ size = 28, className = '' }: { size?: number; className?: string }) {
@@ -13,12 +14,7 @@ export function BatMark({ size = 28, className = '' }: { size?: number; classNam
           <stop offset="1" stopColor="#dfe1e6" />
         </linearGradient>
       </defs>
-      <path d={PATH} fill="url(#bm-g)" />
+      <path d={BAT_PATH} fill="url(#bm-g)" />
     </svg>
   );
-}
-
-export function Bat3D({ width = 320, className = '' }: { width?: number; className?: string }) {
-  const src = width > 320 ? '/shader/bat-3d-600.webp' : width > 160 ? '/shader/bat-3d-320.webp' : '/shader/bat-3d-160.webp';
-  return <img className={`bat3d ${className}`} src={src} width={width} height={Math.round(width * 0.338)} alt="" draggable={false} decoding="async" />;
 }

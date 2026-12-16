@@ -292,7 +292,7 @@ function DisableForm({ onCancel }: { onCancel: () => void }) {
 
 function RecoveryCodes({ codes, nick, title, onDone }: { codes: string[]; nick: string; title?: string; onDone?: () => void }) {
   const [copied, setCopied] = useState(false);
-  const text = `Резервные коды Arrestov для ${nick}\nКаждый код срабатывает один раз.\n\n${codes.join('\n')}\n`;
+  const text = `Резервные коды SHADER для ${nick}\nКаждый код срабатывает один раз.\n\n${codes.join('\n')}\n`;
   const copy = () =>
     navigator.clipboard?.writeText(text).then(
       () => setCopied(true),
@@ -300,7 +300,7 @@ function RecoveryCodes({ codes, nick, title, onDone }: { codes: string[]; nick: 
     );
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `arrestov-${nick}-codes.txt` });
+    const a = Object.assign(document.createElement('a'), { href: url, download: `shader-${nick}-codes.txt` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };

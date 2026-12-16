@@ -20,7 +20,7 @@
   --radius: 10px;
   --radius-sm: 6px;
   --head: var(--font-oswald), 'Oswald', 'Arial Narrow', sans-serif;
-  --brand: var(--font-cinzel), 'Cinzel', Georgia, serif;
+  --brand: var(--font-unbounded), 'Unbounded', var(--font-manrope), sans-serif;
   --body: var(--font-manrope), 'Manrope', system-ui, sans-serif;
   --top-h: 56px;
   --tabs-h: 60px;
@@ -983,12 +983,12 @@ button { cursor: pointer; }
   font-weight: 700; font-size: 14px; line-height: 1.4;
 }
 
-/* ═════════════════ Стиль Arrestov famq ═════════════════
+/* ═════════════════ Базовый игровой стиль ═════════════════
    Приёмы из игровых интерфейсов: плитка-иконка + подпись, наклонные плашки,
    полоски из делений, выделение рамкой цвета акцента.
-   Цвета — чёрный и серебро, под баннер и аву семьи (см. конец файла). */
+   Цвета — чёрный и серебро (см. конец файла). */
 
-/* Бренд: ARRESTOV + плашка FAMQ */
+/* Бренд: надпись + плашка */
 .brand__text { display: inline-flex; flex-direction: column; gap: 5px; }
 .brand__tag {
   display: flex; align-items: center; gap: 7px;
@@ -996,9 +996,9 @@ button { cursor: pointer; }
 }
 .brand__tag::before { content: ''; width: 22px; height: 1px; background: linear-gradient(90deg, transparent, var(--muted)); }
 
-/* Заголовок страницы: над ним разреженная подпись семьи */
+/* Заголовок страницы: над ним разреженная подпись SHADER */
 .h-page::before {
-  content: 'ARRESTOV FAMQ' / '';
+  content: 'SHADER' / '';
   display: block; margin-bottom: 8px;
   font-family: var(--brand); font-size: 11px; font-weight: 700; letter-spacing: .55em;
   color: var(--muted);
@@ -1986,7 +1986,7 @@ body::before {
 .hero3d__title {
   display: flex; flex-direction: column; align-items: center;
   font-family: var(--brand); font-weight: 700; text-transform: uppercase;
-  /* «ARRESTOV» с разрядкой занимает около 6.9 своего кегля: подгоняем под ширину колонки */
+  /* Надпись с разрядкой подгоняем под ширину колонки */
   font-size: clamp(34px, 14cqw, 112px); letter-spacing: .07em; line-height: .92;
   padding-left: .07em;
   background:
@@ -2332,7 +2332,7 @@ body::before {
 /* ═════════════════ SHADER — основной стиль сайта ═════════════════
    Как в приложении SHADER: графит и серебро, заголовки Unbounded обычными буквами,
    спокойное меню без плиток, крупные скругления, без цветного свечения по умолчанию.
-   Логотип, надпись ARRESTOV и лента со слоганом остаются — это лицо семьи. */
+   Знак — 3D летучая мышь SHADER. */
 :root {
   --bg: #060607;
   --bg-2: #0b0b0d;
@@ -2448,7 +2448,7 @@ body::before {
 .hero3d { border-radius: 24px; border-color: rgba(255, 255, 255, .08); }
 [data-theme='graphite'] .hero3d__eyebrow svg { color: #fff; filter: none; }
 /* Внутри лаунчера кнопок «Скачать лаунчер» нет (сервер их и так не рисует — это вторая страховка) */
-[data-launcher] .launcher-dl { display: none !important; }
+[data-app] .launcher-dl { display: none !important; }
 .subtabs a { font-weight: 700; font-size: 14px; letter-spacing: 0; text-transform: none; background: #0d0e11; }
 .subtabs a[aria-current='page'] { background: var(--silver-btn); border-color: transparent; }
 .quick__title { font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--muted-2); }
@@ -2459,7 +2459,7 @@ body::before {
 .lost .panel { max-width: 420px; width: 100%; text-align: center; }
 .lost__links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
-/* Кнопка SHADER на сайте Arrestov */
+/* Кнопка-плитка SHADER */
 .cta--shader .cta__tile { background: #050506; border-right: 1px solid var(--line-2); }
 .cta--shader:hover { border-color: rgba(255, 255, 255, .22); }
 .icon-btn--shader { background: #050506; }

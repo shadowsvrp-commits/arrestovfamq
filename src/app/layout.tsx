@@ -1,23 +1,22 @@
 import type { Metadata, Viewport } from 'next';
-import { Cinzel, Manrope, Oswald, Unbounded } from 'next/font/google';
+import { Manrope, Oswald, Unbounded } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
-import { LAUNCHER_TABS, LAUNCHER_UA, launcherOlderThan, launcherVersion } from '@/lib/config';
+import { appHasViews, isAppUA } from '@/lib/config';
 import { DENSITY_COOKIE, densityOf, FX_COOKIE, fxOf, TEXT_COOKIE, textOf } from '@/lib/prefs';
 import { THEME_COOKIE, themeOf } from '@/lib/theme';
 import './globals.css';
 
 const oswald = Oswald({ subsets: ['latin', 'cyrillic'], weight: ['500', '700'], variable: '--font-oswald', display: 'swap' });
-// Надпись ARRESTOV — как на баннере: классические заглавные с разрядкой (только латиница)
-const cinzel = Cinzel({ subsets: ['latin'], weight: ['700'], variable: '--font-cinzel', display: 'swap' });
-// Заголовки в стиле SHADER
+// Знак и заголовки SHADER
 const unbounded = Unbounded({ subsets: ['latin', 'cyrillic'], weight: ['500', '600', '700'], variable: '--font-unbounded', display: 'swap' });
 const manrope = Manrope({ subsets: ['latin', 'cyrillic'], weight: ['400', '600', '700', '800'], variable: '--font-manrope', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'Arrestov famq — семья Majestic RP', template: '%s · Arrestov famq' },
+  metadataBase: new URL(process.env.SITE_URL || 'https://shaderapp.vercel.app'),
+  title: { default: 'SHADER — серверы, голос, документы и памятка', template: '%s · SHADER' },
   description: 'Много шумишь? Долго сидишь.',
-  applicationName: 'Arrestov famq',
-  appleWebApp: { capable: true, title: 'Arrestov famq', statusBarStyle: 'black-translucent' },
+  applicationName: 'SHADER',
+  appleWebApp: { capable: true, title: 'SHADER', statusBarStyle: 'black-translucent' },
   robots: { index: true, follow: false },
 };
 
@@ -30,9 +29,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const ua = (await headers()).get('user-agent') ?? '';
-  const inLauncher = ua.includes(LAUNCHER_UA);
-  // В лаунчере 1.2+ разделы переключаются вкладками в его панели — свои кнопки «назад» не нужны.
-  const launcherTabs = !!launcherVersion(ua) && !launcherOlderThan(ua, LAUNCHER_TABS);
+  const inApp = isAppUA(ua);
   const jar = await cookies();
   const theme = themeOf(jar.get(THEME_COOKIE)?.value);
   const fx = fxOf(jar.get(FX_COOKIE)?.value);
@@ -41,9 +38,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="ru"
-      className={`${oswald.variable} ${manrope.variable} ${cinzel.variable} ${unbounded.variable}`}
-      data-launcher={inLauncher || undefined}
-      data-launcher-tabs={launcherTabs || undefined}
+      className={`${oswald.variable} ${manrope.variable} ${unbounded.variable}`}
+      data-app={inApp || undefined}
+      data-app-views={appHasViews(ua) || undefined}
       data-theme={theme}
       data-effects={fx}
       data-density={density}

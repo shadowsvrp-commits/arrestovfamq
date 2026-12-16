@@ -12,7 +12,6 @@ export function ProfileCard({ p, children }: { p: Profile; children?: React.Reac
       <div className="pcard__top">
         <div className="pcard__portrait">
           <Avatar nick={p.nick} role={p.role} src={p.avatar} frame={p.frame} size={132} />
-          <span className="pcard__lvl" title="Уровень">{p.level}<small>LVL</small></span>
         </div>
         <div className="pcard__who">
           <h1 className="pcard__nick">{p.nick}</h1>
@@ -45,12 +44,6 @@ export function ProfileCard({ p, children }: { p: Profile; children?: React.Reac
         <div><dt><Calendar size={15} aria-hidden="true" /> На сайте с</dt><dd>{p.joined}</dd></div>
       </dl>
 
-      <div className="stats">
-        <div className="stat"><b>{p.arrests}</b><span>Дела</span></div>
-        <div className="stat"><b>{p.videos}</b><span>Ролики</span></div>
-        <div className="stat"><b>{p.events}</b><span>Сборы</span></div>
-        <div className="stat"><b>{p.xp}</b><span>XP</span></div>
-      </div>
       {children}
     </section>
   );

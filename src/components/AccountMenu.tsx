@@ -16,7 +16,6 @@ import { keepValues } from '@/lib/form-client';
 type Props = {
   nick: string;
   role: Role;
-  level: number | null;
   saved: SavedAccount[];
   variant: 'card' | 'compact';
   avatar: string | null;
@@ -24,7 +23,7 @@ type Props = {
   prefs: Prefs;
 };
 
-export function AccountMenu({ nick, role, level, saved, variant, avatar, frame, prefs }: Props) {
+export function AccountMenu({ nick, role, saved, variant, avatar, frame, prefs }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'menu' | 'password'>('menu');
   const open = (m: 'menu' | 'password') => {
@@ -42,7 +41,6 @@ export function AccountMenu({ nick, role, level, saved, variant, avatar, frame, 
               <p className="me-card__name">{nick}</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
                 <RolePill role={role} />
-                {level !== null && <span className="small muted" style={{ fontWeight: 800 }}>ур. {level}</span>}
               </div>
             </div>
           </div>
@@ -85,7 +83,6 @@ export function AccountMenu({ nick, role, level, saved, variant, avatar, frame, 
                   <p style={{ fontWeight: 800, fontSize: 18 }}>{nick}</p>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }}>
                     <RolePill role={role} />
-                    {level !== null && <span className="small muted" style={{ fontWeight: 800 }}>ур. {level}</span>}
                   </div>
                 </div>
               </div>

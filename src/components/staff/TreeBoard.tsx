@@ -228,7 +228,6 @@ function Branch({ node, depth, ctx }: { node: TreeNode; depth: number; ctx: Bran
           {node.title && <p className="node__title">{node.title}</p>}
           <div className="node__meta">
             <RolePill role={node.role} />
-            {node.level !== null && <span className="node__lvl">ур. {node.level}</span>}
           </div>
           {node.note && <p className="node__note">{node.note}</p>}
         </div>
@@ -330,7 +329,7 @@ function NodeDialog({
         </div>
         <label className="field">
           <span className="field__label">Должность</span>
-          <input className="input" name="title" maxLength={40} defaultValue={node?.title ?? ''} placeholder="Глава семьи, отвечает за набор…" />
+          <input className="input" name="title" maxLength={40} defaultValue={node?.title ?? ''} placeholder="Глава, отвечает за набор…" />
         </label>
         <label className="field">
           <span className="field__label">Чем занимается</span>

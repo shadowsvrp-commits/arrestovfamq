@@ -31,7 +31,7 @@ export type Values = Record<string, string>;
 
 // ───────── Ведомства: шапка бланка и герб ─────────
 
-export type Emblem = 'scales' | 'star' | 'star7' | 'shield' | 'cross' | 'column' | 'monogram';
+export type Emblem = 'scales' | 'star' | 'star7' | 'shield' | 'cross' | 'column' | 'bat';
 type Org = { label: string; ru: readonly string[]; en: string; ring: string; emblem: Emblem };
 
 export const ORGS = {
@@ -43,7 +43,7 @@ export const ORGS = {
   fib: { label: 'FIB', ru: ['Федеральное бюро', 'расследований'], en: 'Federal Investigation Bureau', ring: 'Fidelity · Bravery · Integrity', emblem: 'shield' },
   sang: { label: 'SANG — Нацгвардия', ru: ['Национальная гвардия', 'штата Сан-Андреас'], en: 'San Andreas National Guard', ring: 'State of San Andreas', emblem: 'star' },
   ems: { label: 'EMS — медики', ru: ['Служба экстренной', 'медицинской помощи'], en: 'Emergency Medical Services', ring: 'State of San Andreas', emblem: 'cross' },
-  family: { label: 'Семья Arrestov', ru: ['Семья Arrestov famq'], en: 'Arrestov Family', ring: 'Много шумишь? Долго сидишь.', emblem: 'monogram' },
+  family: { label: 'Семья', ru: ['Семья'], en: 'Family', ring: 'State of San Andreas', emblem: 'bat' },
 } as const satisfies Record<string, Org>;
 export type OrgKey = keyof typeof ORGS;
 export const isOrg = (x: unknown): x is OrgKey => typeof x === 'string' && Object.hasOwn(ORGS, x);

@@ -19,7 +19,6 @@ export function SavedAccounts({ accounts, next = '/' }: { accounts: SavedAccount
                 <span className="saved__nick">{a.nick}</span>
                 <span className="saved__sub">
                   <RolePill role={a.role} />
-                  <span className="small muted" style={{ fontWeight: 800 }}>ур. {a.level}</span>
                 </span>
               </span>
               <ChevronRight size={18} className="saved__go" aria-hidden="true" />

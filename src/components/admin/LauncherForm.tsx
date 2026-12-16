@@ -13,7 +13,7 @@ export function LauncherForm({ url }: { url: string }) {
         <MonitorDown size={20} aria-hidden="true" /> Лаунчер для ПК
       </h2>
       <p className="small muted">
-        Загрузите установщик <b>Arrestov-Setup.exe</b> туда, откуда его можно скачать по ссылке (GitHub Releases,
+        Загрузите установщик <b>SHADER-Setup.exe</b> туда, откуда его можно скачать по ссылке (GitHub Releases,
         Google Диск, Яндекс Диск), и вставьте ссылку сюда. У всех на сайте появится кнопка «Скачать лаунчер».
         Пустое поле — кнопка скрыта.
       </p>

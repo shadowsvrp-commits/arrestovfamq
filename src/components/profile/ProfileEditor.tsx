@@ -115,7 +115,7 @@ export function ProfileEditor(p: Props) {
         <div className="form-grid">
           <label className="field">
             <span className="field__label">Имя в игре</span>
-            <input className="input" name="game_name" key={p.gameName ?? ''} defaultValue={p.gameName ?? ''} maxLength={32} placeholder="Ivan Arrestov" autoComplete="off" />
+            <input className="input" name="game_name" key={p.gameName ?? ''} defaultValue={p.gameName ?? ''} maxLength={32} placeholder="Ivan Ivanov" autoComplete="off" />
           </label>
           <label className="field">
             <span className="field__label">Статик</span>

@@ -53,7 +53,7 @@ export function MailForm({ s, secretOk, devMode }: { s: MailSettings; secretOk: 
         </div>
         <label className="field">
           <span className="field__label">От кого</span>
-          <input className="input" name="from" defaultValue={s.from} maxLength={160} placeholder="Arrestov <family@gmail.com>" />
+          <input className="input" name="from" defaultValue={s.from} maxLength={160} placeholder="SHADER <shader@gmail.com>" />
         </label>
         <p role="status" className={state?.ok ? 'form-ok' : 'form-error'}>{state?.ok ?? state?.error ?? ''}</p>
         <div className="acc-ctrl">

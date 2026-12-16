@@ -3,6 +3,7 @@
 import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp } from 'lucide-react';
 import { Fragment, type CSSProperties } from 'react';
 import { barRuns, code128 } from '@/lib/barcode';
+import { BAT_PATH } from '../shader/Bat';
 import { arrange, docTitle, fmtCode, HOLE_RE, ORGS, STAMPS, type Align, type Block, type Doc, type Emblem, type Layout, type OrgKey, type SigMode, type StampId, type StyleId } from '@/lib/docs';
 
 export type PaperProps = {
@@ -197,7 +198,7 @@ export function Paper(p: PaperProps) {
           <span>{bar}</span>
         </div>
         <p className="sheet__note">
-          Документ ролевой игры · сайт семьи Arrestov famq
+          Документ ролевой игры · SHADER
           <br />
           {p.code ? `В реестре: № ${fmtCode(p.code)} — проверка по QR-коду` : 'Не зарегистрирован в реестре'}
         </p>
@@ -383,14 +384,8 @@ function EmblemArt({ e, c }: { e: Emblem; c: string }) {
         </g>
       );
     default:
-      return (
-        <g fill={c}>
-          <path d="M-19 -24 L-19 -40 L-9.5 -31 L0 -44 L9.5 -31 L19 -40 L19 -24 Z" />
-          <text y="30" textAnchor="middle" fontSize="64" fontWeight="700" style={{ fontFamily: 'var(--doc-head), Georgia, serif' }}>
-            A
-          </text>
-        </g>
-      );
+      // Знак SHADER: летучая мышь
+      return <path d={BAT_PATH} fill={c} transform="translate(0 -13) scale(.088)" />;
   }
 }
 

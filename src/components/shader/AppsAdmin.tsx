@@ -7,9 +7,9 @@ import { shDeleteApp, shMoveApp, shSaveApp } from '@/app/actions/shader-admin';
 import type { ShApp } from '@/lib/shader/server';
 import { APP_ICONS } from './AppIcon';
 
-const KIND_LABEL = { web: 'Раздел сайта или ссылка', download: 'Загрузка (https)', launcher: 'Лаунчер Arrestov (ссылка из админки)', soon: 'Скоро' } as const;
+const KIND_LABEL = { web: 'Раздел сайта или ссылка', download: 'Загрузка (https)', launcher: 'Приложение SHADER (ссылка из админки)', soon: 'Скоро' } as const;
 const ICON_LABEL: Record<string, string> = {
-  app: 'Окно', arrestov: 'Логотип Arrestov', bat: 'Знак SHADER', download: 'Загрузка', globe: 'Сайт', game: 'Игра',
+  app: 'Окно', bat: 'Знак SHADER', download: 'Загрузка', globe: 'Сайт', game: 'Игра',
   chat: 'Чат', music: 'Музыка', book: 'Книга', shield: 'Щит', tool: 'Инструмент',
 };
 

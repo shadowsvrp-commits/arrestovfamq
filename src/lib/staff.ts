@@ -20,27 +20,24 @@ export const isStaffLevel = (x: unknown): x is StaffLevel => Number.isInteger(x)
 /**
  * Кто что может. Действие над другим аккаунтом разрешено, только если его уровень ниже твоего.
  *
- * 1 Helper            — админка, сбор, список аккаунтов
- * 2 Moderator         — + удаление дел и роликов, доступ к публикации видео
+ * 1 Helper            — админка, список аккаунтов
+ * 2 Moderator         — + удаление документов
  * 3 Admin             — + блокировки, роли в семье до Senior, редактирование древа
  * 4 Senior Admin      — + роли до Curator, сброс паролей, законы
- * 5 Deputy Head Admin — + любые роли в семье, назначение админов ниже себя, чистка ЧС
+ * 5 Deputy Head Admin — + любые роли в семье, назначение админов ниже себя
  * 6 Head Admin        — + настройки сайта: лаунчер и почта для кодов
  * 7 Management        — всё: назначает любой уровень (включая Management) и меняет свою роль в семье.
  *                       Других Management трогать не может никто — только через базу.
  */
 export const PERM = {
   panel: 1,
-  event: 1,
   deleteContent: 2,
-  videoAccess: 2,
   ban: 3,
   familyRoles: 3,
   tree: 3,
   resetPassword: 4,
   laws: 4,
   staffAssign: 5,
-  blacklistModerate: 5,
   settings: 6,
 } as const;
 export type Perm = keyof typeof PERM;
@@ -69,9 +66,3 @@ export function maxAssignableStaff(level: number): number {
 
 /** Можно ли трогать аккаунт с уровнем target. */
 export const outranks = (level: number, target: number) => level > target;
-
-/** ЧС семьи: вносят и правят Boss и Deputy Boss (роль в семье), а также Management. */
-export const mayBlacklistAdd = (role: Role, level: number) => atLeast(role, 'deputy_boss') || level >= 7;
-
-/** Удалять записи ЧС: те же люди плюс админы с уровня Deputy Head Admin (чистка ошибочных записей). */
-export const mayBlacklistDelete = (role: Role, level: number) => mayBlacklistAdd(role, level) || can(level, 'blacklistModerate');

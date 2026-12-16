@@ -1,5 +1,4 @@
 // Время на Majestic RP — московское, поэтому всё показываем в МСК (UTC+3, без перехода на летнее).
-const MSK_OFFSET = '+03:00';
 
 const dayTime = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
@@ -28,23 +27,6 @@ export function fmtTime(d: Date | string): string {
 /** «вс, 20 декабря, 20:00» */
 export function fmtLong(d: Date | string): string {
   return dayLong.format(new Date(d));
-}
-
-export function caseNo(id: number): string {
-  return String(id).padStart(4, '0');
-}
-
-/** Date → значение для <input type="datetime-local"> в МСК. */
-export function toMskInput(d: Date | string): string {
-  const shifted = new Date(new Date(d).getTime() + 3 * 3600_000);
-  return shifted.toISOString().slice(0, 16);
-}
-
-/** Значение <input type="datetime-local"> (МСК) → Date, или null. */
-export function fromMskInput(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const d = new Date(`${value}:00${MSK_OFFSET}`);
-  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /** Слово в нужной форме: plural(5, ['дело', 'дела', 'дел']) → «дел». */

@@ -38,7 +38,7 @@ export function passwordProblem(password: string, nick: string): string | null {
   const n = nick.trim().toLowerCase();
   if (n.length >= 3) {
     const p = password.toLowerCase();
-    // Ник целиком или его части (Ivan_Arrestov → ivan, arrestov)
+    // Ник целиком или его части (Ivan_Ivanov → ivan, ivanov)
     const parts = [n, ...n.split('_').filter((x) => x.length >= 4)];
     if (parts.some((x) => p.includes(x))) return 'Пароль не должен содержать ник';
   }

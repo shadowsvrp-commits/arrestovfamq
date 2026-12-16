@@ -39,7 +39,7 @@ export type LoginState = { error?: string; step?: 'mfa'; token?: string } | unde
 export type RegState = { error?: string; step?: 'code'; token?: string; email?: string } | undefined;
 
 const NICK_RE = /^[A-Za-z0-9_]{3,24}$/;
-const ALLOWED_NEXT = new Set(['/', '/staff', '/top', '/chat', '/video', '/laws', '/laws/ogp', '/blacklist', '/profile']);
+const ALLOWED_NEXT = new Set(['/', '/staff', '/laws', '/laws/ogp', '/profile', '/admin']);
 
 function safeNext(v: FormDataEntryValue | null): string {
   const s = typeof v === 'string' ? v : '/';
@@ -94,7 +94,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   }
   // О блокировке говорим только тому, кто знает пароль.
   if (user.banned_at) {
-    return { error: `Аккаунт заблокирован${user.ban_reason ? `: ${user.ban_reason}` : ''}. Обратитесь к руководству семьи.` };
+    return { error: `Аккаунт заблокирован${user.ban_reason ? `: ${user.ban_reason}` : ''}. Обратитесь к администрации.` };
   }
 
   await clear(nickBucket);
@@ -137,7 +137,7 @@ async function loginSecondStep(form: FormData): Promise<LoginState> {
     return { error: `Слишком много неверных кодов. Попробуйте через ${minutesText(wait || MFA_WINDOW)}.` };
   }
   const [banned] = await db()`select 1 from users where id = ${ch.user_id} and banned_at is not null`;
-  if (banned) return { error: 'Аккаунт заблокирован. Обратитесь к руководству семьи.' };
+  if (banned) return { error: 'Аккаунт заблокирован. Обратитесь к администрации.' };
 
   if (!(await checkSecondFactor(ch.user_id, code, info))) {
     await hit(bucket);

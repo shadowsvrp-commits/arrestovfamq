@@ -61,7 +61,7 @@ export function checkTotp(secret: string, code: string, now = Date.now()): numbe
 }
 
 export const otpauthUrl = (secret: string, account: string) =>
-  `otpauth://totp/${encodeURIComponent(`Arrestov:${account}`)}?secret=${secret}&issuer=Arrestov&algorithm=SHA1&digits=6&period=30`;
+  `otpauth://totp/${encodeURIComponent(`SHADER:${account}`)}?secret=${secret}&issuer=SHADER&algorithm=SHA1&digits=6&period=30`;
 
 // ───────── Резервные коды ─────────
 

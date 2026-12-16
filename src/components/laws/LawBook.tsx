@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Check, ChevronDown, Copy, ExternalLink, Flame, Link2, MessageCircle, Pin, PinOff, Search, Star, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Copy, ExternalLink, Flame, Link2, Pin, PinOff, Search, Star, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { lawUsed, toggleLawFav, toggleLawPin } from '@/app/actions/laws';
@@ -177,7 +177,7 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
     if (!res.ok) {
       setPins((p) => (had ? [...p.filter((x) => x !== it.ref), it.ref] : p.filter((x) => x !== it.ref)));
       flash(res.error ?? 'Не получилось');
-    } else flash(res.pinned ? 'Закреплено для всей семьи' : 'Откреплено');
+    } else flash(res.pinned ? 'Закреплено для всех' : 'Откреплено');
   }
 
   async function onShare(it: Item) {
@@ -191,11 +191,6 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
     }
   }
 
-  function onChat(it: Item) {
-    void lawUsed(it.code, it.num);
-    router.push(`/chat?say=${encodeURIComponent(`${it.code} ${it.num} `)}`);
-  }
-
   const cardProps = (it: Item) => ({
     fav: favSet.has(it.ref),
     pinned: pinSet.has(it.ref),
@@ -203,7 +198,6 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
     onFav: () => onFav(it),
     onPin: () => onPin(it),
     onShare: () => onShare(it),
-    onChat: () => onChat(it),
     onCopied: () => void lawUsed(it.code, it.num),
   });
 
@@ -337,7 +331,7 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
           {lists.hot.length > 0 && (
             <div className="quick__group">
               <h2 className="quick__title">
-                <Flame size={16} aria-hidden="true" /> Чаще всего в семье
+                <Flame size={16} aria-hidden="true" /> Чаще всего открывают
               </h2>
               <div className="quick__list">{lists.hot.map(({ it }) => chip(it))}</div>
             </div>
@@ -422,11 +416,10 @@ type CardActs = {
   onFav: () => void;
   onPin: () => void;
   onShare: () => void;
-  onChat: () => void;
   onCopied: () => void;
 };
 
-function LawCard({ it, mark, searching, doc, fav, pinned, canPin, onFav, onPin, onShare, onChat, onCopied }: { it: Item; mark: RegExp | null; searching: boolean; doc?: LawDoc } & CardActs) {
+function LawCard({ it, mark, searching, doc, fav, pinned, canPin, onFav, onPin, onShare, onCopied }: { it: Item; mark: RegExp | null; searching: boolean; doc?: LawDoc } & CardActs) {
   const long = it.body.length > LONG;
   const [expanded, setExpanded] = useState(searching || !long);
   const [copied, setCopied] = useState(false);
@@ -454,14 +447,11 @@ function LawCard({ it, mark, searching, doc, fav, pinned, canPin, onFav, onPin, 
           <button type="button" className="icon-btn law__act" data-on={fav || undefined} onClick={onFav} aria-pressed={fav} aria-label={fav ? 'Убрать из избранного' : 'В избранное'} title={fav ? 'Убрать из избранного' : 'В избранное'}>
             <Star size={17} fill={fav ? 'currentColor' : 'none'} />
           </button>
-          <button type="button" className="icon-btn law__act" onClick={onChat} aria-label="Отправить в чат" title="Отправить в чат">
-            <MessageCircle size={17} />
-          </button>
           <button type="button" className="icon-btn law__act" onClick={onShare} aria-label="Скопировать ссылку на статью" title="Ссылка на статью">
             <Link2 size={17} />
           </button>
           {canPin && (
-            <button type="button" className="icon-btn law__act" data-on={pinned || undefined} onClick={onPin} aria-pressed={pinned} aria-label={pinned ? 'Открепить для семьи' : 'Закрепить для всей семьи'} title={pinned ? 'Открепить' : 'Закрепить для всей семьи'}>
+            <button type="button" className="icon-btn law__act" data-on={pinned || undefined} onClick={onPin} aria-pressed={pinned} aria-label={pinned ? 'Открепить для всех' : 'Закрепить для всех'} title={pinned ? 'Открепить' : 'Закрепить для всех'}>
               {pinned ? <PinOff size={17} /> : <Pin size={17} />}
             </button>
           )}

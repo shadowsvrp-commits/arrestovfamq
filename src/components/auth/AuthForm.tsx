@@ -4,7 +4,7 @@ import { ArrowLeft, Eye, EyeOff, LogIn, MailCheck, ShieldCheck, UserPlus, Users 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { login, register } from '@/app/actions/auth';
-import { LogoMark } from '@/components/Logo';
+import { BatMark } from '@/components/shader/Bat';
 import { PasswordMeter } from '@/components/PasswordMeter';
 import { keepValues } from '@/lib/form-client';
 
@@ -35,7 +35,7 @@ export function AuthForm({ next, addingTo, initialMode = 'login' }: { next: stri
             <span>
               {backup
                 ? 'Введите один из резервных кодов, которые вы сохранили при включении защиты. Каждый код срабатывает один раз.'
-                : 'Откройте приложение-аутентификатор и введите 6 цифр для Arrestov.'}
+                : 'Откройте приложение-аутентификатор и введите 6 цифр для SHADER.'}
             </span>
           </p>
           <input type="hidden" name="step" value="mfa" />
@@ -120,7 +120,7 @@ export function AuthForm({ next, addingTo, initialMode = 'login' }: { next: stri
         })}
         style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
       >
-        <div className="auth__logo"><LogoMark size={112} /></div>
+        <div className="auth__logo"><BatMark size={112} /></div>
         <h1 className="h-page" style={{ textAlign: 'center' }}>
           {addingTo ? 'Ещё аккаунт' : isLogin ? 'Вход' : 'Регистрация'}
         </h1>

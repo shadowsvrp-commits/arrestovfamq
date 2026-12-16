@@ -3,7 +3,7 @@
 import { Ban, Copy, KeyRound, MailCheck, MailQuestion, Search, ShieldOff, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState, useTransition } from 'react';
-import { banUser, resetPassword, setStaffLevel, setUserRole, setVideoAccess, unbanUser } from '@/app/actions/admin';
+import { banUser, resetPassword, setStaffLevel, setUserRole, unbanUser } from '@/app/actions/admin';
 import { Avatar } from '@/components/Avatar';
 import { DiscordIcon } from '@/components/BrandIcons';
 import { StaffBadge } from '@/components/StaffBadge';
@@ -111,10 +111,10 @@ function AccountItem({ a, me }: { a: AccountRow; me: Me }) {
 
       <div className="acc-ctrl">
         <label className="acc-ctrl__field">
-          <span className="field__label">Семья</span>
+          <span className="field__label">Состав</span>
           <select
             className="select"
-            aria-label={`Роль в семье ${a.nick}`}
+            aria-label={`Роль в составе: ${a.nick}`}
             defaultValue={a.role}
             disabled={!roleEditable || pending}
             onChange={(e) => run(() => setUserRole(a.id, e.target.value))}
@@ -144,19 +144,6 @@ function AccountItem({ a, me }: { a: AccountRow; me: Me }) {
       </div>
 
       <div className="acc-ctrl">
-        {can(lvl, 'videoAccess') && (
-          <button
-            type="button"
-            role="switch"
-            className="switch"
-            aria-checked={a.canPublishVideo}
-            disabled={pending || !above}
-            onClick={() => run(() => setVideoAccess(a.id, !a.canPublishVideo))}
-          >
-            <span className="switch__track" aria-hidden="true"><span className="switch__thumb" /></span>
-            Видео
-          </button>
-        )}
         {!self && above && can(lvl, 'resetPassword') && (
           <button
             type="button"

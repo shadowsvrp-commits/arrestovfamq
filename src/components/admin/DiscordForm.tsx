@@ -19,7 +19,7 @@ export function DiscordForm({ clientId, hasSecret, redirect, secretOk }: { clien
         <DiscordIcon /> Привязка Discord
       </h2>
       <ol className="small muted steps">
-        <li>Откройте <b>discord.com/developers/applications</b> → New Application (название, например, Arrestov).</li>
+        <li>Откройте <b>discord.com/developers/applications</b> → New Application (название, например, SHADER).</li>
         <li>Раздел <b>OAuth2</b> → Redirects → Add Redirect → вставьте адрес ниже и сохраните.</li>
         <li>Там же скопируйте <b>Client ID</b> и нажмите Reset Secret, чтобы получить <b>Client Secret</b>. Вставьте оба сюда.</li>
       </ol>

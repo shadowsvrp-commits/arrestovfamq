@@ -170,8 +170,8 @@ export async function issueCode(t: CodeTarget): Promise<string> {
   try {
     await sendMail(
       t.email.email,
-      `Код Arrestov: ${code}`,
-      `Ваш код для ${who} на сайте семьи Arrestov: ${code}\n\nКод действует ${CODE_TTL_MIN} минут. Если это были не вы — просто удалите письмо.`,
+      `Код SHADER: ${code}`,
+      `Ваш код для ${who} в SHADER: ${code}\n\nКод действует ${CODE_TTL_MIN} минут. Если это были не вы — просто удалите письмо.`,
     );
   } catch (e) {
     await db()`delete from email_codes where token_hash = ${tokenHash}`;
