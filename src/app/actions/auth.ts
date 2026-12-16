@@ -19,6 +19,7 @@ import { hashPassword, verifyPassword } from '@/lib/password';
 import { passwordProblem } from '@/lib/password-rules';
 import { clear, hit, minutesText, retryAfter, sweep } from '@/lib/rate-limit';
 import { ipKey } from '@/lib/request';
+import { ensureMember } from '@/lib/shader/server';
 import {
   checkSecondFactor,
   isNewDevice,
@@ -44,7 +45,9 @@ function safeNext(v: FormDataEntryValue | null): string {
   const s = typeof v === 'string' ? v : '/';
   if (ALLOWED_NEXT.has(s)) return s;
   // Профиль участника: /u/<ник>
-  return /^\/u\/[A-Za-z0-9_]{3,24}$/.test(s) ? s : '/';
+  if (/^\/u\/[A-Za-z0-9_]{3,24}$/.test(s)) return s;
+  // SHADER: главная, программы, серверы и каналы
+  return /^\/shader(\/apps|\/s(\/[a-z0-9-]{2,32}(\/(\d{1,12}|settings))?)?)?$/.test(s) ? s : '/';
 }
 
 const sha = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -55,6 +58,8 @@ async function finishLogin(userId: number, info: ReqInfo): Promise<void> {
   const fresh = await isNewDevice(userId, info.deviceKey);
   await createSession(userId, info);
   await logEvent(userId, 'login', info);
+  // пропуск SHADER: сразу участник серверов с автовходом (только роль @everyone)
+  await ensureMember(userId).catch(() => {});
   if (fresh) {
     await logEvent(userId, 'new_device', info);
     after(() =>

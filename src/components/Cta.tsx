@@ -5,7 +5,7 @@ type Props = {
   icon: React.ReactNode;
   title: string;
   sub?: string;
-  tone?: 'accent' | 'discord' | 'dark';
+  tone?: 'accent' | 'discord' | 'dark' | 'shader';
   external?: boolean;
   className?: string;
 };

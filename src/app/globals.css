@@ -2453,3 +2453,13 @@ body::before {
 .subtabs a[aria-current='page'] { background: var(--silver-btn); border-color: transparent; }
 .quick__title { font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--muted-2); }
 .chat__day span { font-family: var(--body); letter-spacing: .1em; }
+
+/* Страница 404 вне оболочек */
+.lost { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.lost .panel { max-width: 420px; width: 100%; text-align: center; }
+.lost__links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* Кнопка SHADER на сайте Arrestov */
+.cta--shader .cta__tile { background: #050506; border-right: 1px solid var(--line-2); }
+.cta--shader:hover { border-color: rgba(255, 255, 255, .22); }
+.icon-btn--shader { background: #050506; }

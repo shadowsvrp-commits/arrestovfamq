@@ -6,14 +6,14 @@ import { getCurrentUser, getSavedAccounts } from '@/lib/auth';
 
 export const metadata: Metadata = { title: 'Вход' };
 
-type Search = Promise<{ next?: string; add?: string }>;
+type Search = Promise<{ next?: string; add?: string; mode?: string }>;
 
 export default async function LoginPage({ searchParams }: { searchParams: Search }) {
-  const { next, add } = await searchParams;
+  const { next, add, mode } = await searchParams;
   const me = await getCurrentUser();
   const adding = add === '1' && !!me;
-  if (me && !adding) redirect('/');
-  const goTo = typeof next === 'string' ? next : '/';
+  const goTo = typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/';
+  if (me && !adding) redirect(goTo);
   const saved = me ? [] : await getSavedAccounts();
 
   return (
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           <SavedAccounts accounts={saved} next={goTo} />
         </section>
       )}
-      <AuthForm next={goTo} addingTo={adding ? me!.nick : null} />
+      <AuthForm next={goTo} addingTo={adding ? me!.nick : null} initialMode={mode === 'register' ? 'register' : 'login'} />
     </div>
   );
 }

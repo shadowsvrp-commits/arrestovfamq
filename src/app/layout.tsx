@@ -1,14 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Cinzel, Manrope, Oswald, Unbounded } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
-import { Shell } from '@/components/Shell';
-import { getCurrentUser, getSavedAccounts } from '@/lib/auth';
-import { LAUNCHER_UA, launcherNeedsReinstall } from '@/lib/config';
-import { getStats } from '@/lib/queries';
-import { getLauncherUrl } from '@/lib/settings';
+import { LAUNCHER_UA } from '@/lib/config';
 import { DENSITY_COOKIE, densityOf, FX_COOKIE, fxOf, TEXT_COOKIE, textOf } from '@/lib/prefs';
 import { THEME_COOKIE, themeOf } from '@/lib/theme';
-import { levelInfo } from '@/lib/xp';
 import './globals.css';
 
 const oswald = Oswald({ subsets: ['latin', 'cyrillic'], weight: ['500', '700'], variable: '--font-oswald', display: 'swap' });
@@ -34,13 +29,8 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
-  const level = user ? levelInfo((await getStats(user.id)).xp).level : null;
-  const saved = user ? await getSavedAccounts() : [];
   const ua = (await headers()).get('user-agent') ?? '';
   const inLauncher = ua.includes(LAUNCHER_UA);
-  const oldLauncher = inLauncher && launcherNeedsReinstall(ua);
-  const launcherUrl = !inLauncher || oldLauncher ? await getLauncherUrl() : '';
   const jar = await cookies();
   const theme = themeOf(jar.get(THEME_COOKIE)?.value);
   const fx = fxOf(jar.get(FX_COOKIE)?.value);
@@ -56,19 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-density={density}
       data-text={text}
     >
-      <body>
-        <Shell
-          user={user}
-          level={level}
-          saved={saved}
-          launcherUrl={launcherUrl}
-          inLauncher={inLauncher}
-          oldLauncher={oldLauncher}
-          prefs={{ theme, fx, density, text }}
-        >
-          {children}
-        </Shell>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

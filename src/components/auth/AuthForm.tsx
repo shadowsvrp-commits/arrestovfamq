@@ -9,8 +9,8 @@ import { PasswordMeter } from '@/components/PasswordMeter';
 import { keepValues } from '@/lib/form-client';
 
 /** addingTo — ник текущего аккаунта, если человек добавляет ещё один аккаунт на устройство. */
-export function AuthForm({ next, addingTo }: { next: string; addingTo: string | null }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+export function AuthForm({ next, addingTo, initialMode = 'login' }: { next: string; addingTo: string | null; initialMode?: 'login' | 'register' }) {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [loginState, loginAction, loginPending] = useActionState(login, undefined);
   const [regState, regAction, regPending] = useActionState(register, undefined);
   const [show, setShow] = useState(false);

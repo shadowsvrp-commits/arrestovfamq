@@ -8,6 +8,7 @@ import { AdminHotkey } from './AdminHotkey';
 import { Cta } from './Cta';
 import { DiscordIcon } from './BrandIcons';
 import { Brand } from './Logo';
+import { BatMark } from './shader/Bat';
 import { NavLinks } from './NavLinks';
 import { STAFF_LABEL } from '@/lib/staff';
 
@@ -36,6 +37,9 @@ export function Shell({ user, level, saved, launcherUrl, inLauncher, oldLauncher
           </Link>
           <div className="topbar__actions">
             {!user && <Appearance initial={prefs} variant="icon" />}
+            <Link href="/shader" className="icon-btn icon-btn--shader" aria-label="SHADER — серверы и программы" title="SHADER">
+              <BatMark size={26} />
+            </Link>
             <a className="icon-btn icon-btn--discord" href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Discord семьи">
               <DiscordIcon />
             </a>
@@ -65,6 +69,7 @@ export function Shell({ user, level, saved, launcherUrl, inLauncher, oldLauncher
         <div className="side-bottom">
           <Appearance initial={prefs} variant="side" />
           {isStaff && <Cta href="/admin" className="admin-mobile" icon={<ShieldCheck size={20} />} title="Админка" sub={STAFF_LABEL[user!.staffLevel]} />}
+          <Cta href="/shader" tone="shader" icon={<BatMark size={30} />} title="SHADER" sub="серверы и программы" />
           <Cta href={DISCORD_URL} external tone="discord" icon={<DiscordIcon />} title="Discord" sub="семьи" />
           {launcherUrl && !inLauncher && (
             <Cta href={launcherUrl} external tone="dark" className="launcher-dl" icon={<MonitorDown size={20} />} title="Лаунчер" sub="скачать для Windows" />
@@ -100,6 +105,8 @@ export function Shell({ user, level, saved, launcherUrl, inLauncher, oldLauncher
         <p>Неофициальный сайт семьи. Не связан с Majestic RP и Rockstar Games.</p>
         <p className="footer__links">
           <Link href="/updates">Что нового</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/shader">SHADER</Link>
           <span aria-hidden="true">·</span>
           <span>SHADOWS</span>
         </p>
