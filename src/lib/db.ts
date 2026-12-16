@@ -10,7 +10,11 @@ function createSql(): Sql {
   if (!url) throw new Error('DATABASE_URL не задан. См. .env.example');
   return postgres(url, {
     prepare: false, // нужно для Supabase Transaction pooler
-    max: 5,
+    // Supavisor в режиме транзакций не переносит конвейер (несколько запросов
+    // подряд в одном соединении без ожидания ответа): запрос мог зависнуть
+    // до таймаута функции. Один запрос на соединение за раз.
+    ...({ max_pipeline: 1 } as object), // есть в postgres.js, но нет в его типах
+    max: 8,
     idle_timeout: 20,
     connect_timeout: 10,
     onnotice: () => {},
