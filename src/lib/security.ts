@@ -104,7 +104,9 @@ export type EventKind =
   | 'mfa_on'
   | 'mfa_off'
   | 'session_revoked'
-  | 'sessions_revoked';
+  | 'sessions_revoked'
+  | 'game_linked'
+  | 'game_revoked';
 
 export async function logEvent(userId: number, kind: EventKind, info?: ReqInfo): Promise<void> {
   const i = info ?? (await reqInfo(false));

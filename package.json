@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed-laws": "node scripts/seed-laws.mjs",
-    "admin:grant": "node scripts/grant-admin.mjs"
+    "admin:grant": "node scripts/grant-admin.mjs",
+    "test": "node --test --disable-warning=ExperimentalWarning tests/*.test.mjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

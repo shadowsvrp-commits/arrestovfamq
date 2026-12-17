@@ -1,4 +1,4 @@
-import { Clock, Download, ExternalLink, Monitor, MonitorCheck } from 'lucide-react';
+import { Clock, Download, ExternalLink, Gamepad2, Monitor, MonitorCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
 import { AppLink } from '@/components/AppLink';
@@ -24,6 +24,11 @@ export default async function AppsPage() {
         <p className="sh-kicker">Каталог</p>
         <h1 className="sh-h1">Программы</h1>
         <p className="sh-muted">Всё, что открывается с пропуском SHADER: сайты, приложения и то, что скоро выйдет.</p>
+        {me && (
+          <AppLink href="/shader/link" className="btn btn--ghost btn--sm sh-apps__link">
+            <Gamepad2 size={16} aria-hidden="true" /> Подключить игру по коду
+          </AppLink>
+        )}
       </header>
       <div className="sh-apps">
         {shown.map((a) => (
