@@ -36,6 +36,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
       ownerId={ctx.server.ownerId}
       name={ctx.server.name}
       about={ctx.server.about}
+      icon={ctx.server.icon}
       can={can}
       base={ctx.base}
       top={ctx.top}

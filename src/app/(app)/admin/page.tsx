@@ -6,6 +6,7 @@ import { AccountsPanel } from '@/components/admin/AccountsPanel';
 import { BanEmailForm } from '@/components/admin/BanEmailForm';
 import { DiscordForm } from '@/components/admin/DiscordForm';
 import { LauncherForm } from '@/components/admin/LauncherForm';
+import { TurnForm } from '@/components/admin/TurnForm';
 import { LawsAdmin } from '@/components/admin/LawsAdmin';
 import { MailForm } from '@/components/admin/MailForm';
 import { StaffMatrix } from '@/components/admin/StaffMatrix';
@@ -16,7 +17,7 @@ import { getMailSettings, hasAppSecret } from '@/lib/email';
 import { fmtDayTime } from '@/lib/format';
 import { getAllLawDocs } from '@/lib/laws';
 import { getAccounts, getCounts } from '@/lib/queries';
-import { getLauncherUrl } from '@/lib/settings';
+import { getLauncherUrl, getTurn } from '@/lib/settings';
 import { can } from '@/lib/staff';
 
 export const metadata: Metadata = { title: 'Админка', robots: { index: false } };
@@ -27,7 +28,7 @@ export default async function AdminPage() {
   if (!me || !can(me.staffLevel, 'panel')) notFound();
   const lvl = me.staffLevel;
 
-  const [counts, accounts, launcherUrl, lawDocs, mail, dc, origin] = await Promise.all([
+  const [counts, accounts, launcherUrl, lawDocs, mail, dc, origin, turn] = await Promise.all([
     getCounts(),
     getAccounts(lvl),
     can(lvl, 'settings') ? getLauncherUrl() : '',
@@ -35,6 +36,7 @@ export default async function AdminPage() {
     can(lvl, 'settings') ? getMailSettings() : null,
     can(lvl, 'settings') ? getDiscordSettings() : null,
     siteOrigin(),
+    can(lvl, 'settings') ? getTurn() : undefined,
   ]);
 
   const tiles = [
@@ -71,6 +73,7 @@ export default async function AdminPage() {
           {mail && <MailForm s={mail} secretOk={hasAppSecret()} devMode={!!process.env.MAIL_DEV_DIR} />}
           {dc && <DiscordForm clientId={dc.clientId} hasSecret={dc.hasSecret} redirect={redirectUri(origin)} secretOk={hasAppSecret()} />}
           {can(lvl, 'settings') && <LauncherForm url={launcherUrl} />}
+          {turn !== undefined && <TurnForm urls={turn?.urls.join('\n') ?? ''} user={turn?.username ?? ''} hasPass={!!turn?.credential} />}
         </div>
       </div>
       {can(lvl, 'laws') && (

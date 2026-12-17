@@ -4,6 +4,7 @@ import { ServerApp } from '@/components/shader/ServerApp';
 import { db } from '@/lib/db';
 import { requireMember } from '@/lib/guard';
 import { has, P } from '@/lib/shader/perms';
+import { getIceServers } from '@/lib/settings';
 import { ctxBySlug, getMembers, getUnread, getVoice, myServers, visibleChannels } from '@/lib/shader/server';
 
 type Params = Promise<{ slug: string }>;
@@ -31,12 +32,13 @@ export default async function ServerLayout({ children, params }: { children: Rea
       </div>
     );
   }
-  const [members, unread, voice, servers, [last]] = await Promise.all([
+  const [members, unread, voice, servers, [last], ice] = await Promise.all([
     getMembers(ctx.server.id),
     getUnread(ctx.server.id, me.id),
     getVoice(ctx.server.id),
     myServers(me.id),
     db()<{ id: number }[]>`select coalesce(max(id), 0)::bigint as id from sh_messages`,
+    getIceServers(),
   ]);
   const channels = visibleChannels(ctx).map((c) => ({ ...c }));
   const settings = has(ctx.base, P.MANAGE_ROLES) || has(ctx.base, P.MANAGE_CHANNELS) || has(ctx.base, P.MANAGE_SERVER) || has(ctx.base, P.BAN) || has(ctx.base, P.MODERATE) || has(ctx.base, P.KICK);
@@ -54,6 +56,7 @@ export default async function ServerLayout({ children, params }: { children: Rea
       canSettings={settings}
       syncedAt={Date.now()}
       startAfter={Number(last?.id ?? 0)}
+      ice={ice}
     >
       {children}
     </ServerApp>

@@ -8,8 +8,11 @@ import { shVoiceJoin, shVoiceLeave, shVoicePing, shVoiceSignal } from '@/app/act
  * Сайт только передаёт приглашения (offer/answer) через поток сервера; звук через него не идёт.
  * Новый участник сам звонит всем, кто уже в канале, — так не бывает встречных звонков.
  */
-const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+const FALLBACK_ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const PING_MS = 10_000;
+/** Сколько ждать соединения с участником, прежде чем звонить заново. */
+const CONNECT_MS = 12_000;
+const RETRIES = 2;
 
 /** Почему не взяли микрофон: лаунчер до 1.2 его не давал — тогда подсказываем обновиться. */
 function micError(): string {
@@ -38,9 +41,11 @@ export type VoiceState = {
   speaking: Set<number>;
   /** userId → соединение установлено */
   connected: Set<number>;
+  /** userId → не удалось соединиться даже после повторов */
+  trouble: Set<number>;
 };
 
-type Peer = { pc: RTCPeerConnection; audio: HTMLAudioElement; meter?: () => number };
+type Peer = { pc: RTCPeerConnection; audio: HTMLAudioElement; meter?: () => number; caller: boolean; timer?: ReturnType<typeof setTimeout> };
 
 /** Ждём сбора адресов (до 2,5 с), чтобы отправить одно приглашение без отдельных ICE-сообщений. */
 function gathered(pc: RTCPeerConnection): Promise<void> {
@@ -59,11 +64,13 @@ function gathered(pc: RTCPeerConnection): Promise<void> {
   });
 }
 
-export function useVoice(meId: number, presence: { channelId: number; userId: number }[]) {
+export function useVoice(meId: number, presence: { channelId: number; userId: number }[], iceServers?: RTCIceServer[]) {
   const [state, setState] = useState<VoiceState>({
     channelId: null, connecting: false, muted: false, deafened: false, canSpeak: true, error: '',
-    speaking: new Set(), connected: new Set(),
+    speaking: new Set(), connected: new Set(), trouble: new Set(),
   });
+  const ice = useRef<RTCIceServer[]>(iceServers?.length ? iceServers : FALLBACK_ICE);
+  const tries = useRef(new Map<number, number>());
   const stateRef = useRef(state);
   stateRef.current = state;
   const local = useRef<MediaStream | null>(null);
@@ -95,9 +102,32 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
     }
   };
 
+  const setTrouble = (userId: number, on: boolean) =>
+    setState((s) => {
+      if (s.trouble.has(userId) === on) return s;
+      const t = new Set(s.trouble);
+      if (on) t.add(userId);
+      else t.delete(userId);
+      return { ...s, trouble: t };
+    });
+
+  /** Не соединились: звонивший звонит ещё раз (до RETRIES), потом показываем, что связи нет. */
+  const failed = (userId: number, peer: Peer) => {
+    if (peers.current.get(userId) !== peer) return;
+    const n = tries.current.get(userId) ?? 0;
+    dropPeer(userId);
+    if (peer.caller && n < RETRIES && chan.current) {
+      tries.current.set(userId, n + 1);
+      setTimeout(() => void call(userId).catch(() => dropPeer(userId)), 600);
+    } else {
+      setTrouble(userId, true);
+    }
+  };
+
   const dropPeer = (userId: number) => {
     const p = peers.current.get(userId);
     if (!p) return;
+    clearTimeout(p.timer);
     peers.current.delete(userId);
     try { p.pc.close(); } catch {}
     p.audio.srcObject = null;
@@ -109,15 +139,18 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
     });
   };
 
-  const makePeer = (userId: number): Peer => {
+  const makePeer = (userId: number, caller: boolean): Peer => {
     dropPeer(userId);
-    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const pc = new RTCPeerConnection({ iceServers: ice.current });
     const audio = document.createElement('audio');
     audio.autoplay = true;
     audio.muted = stateRef.current.deafened;
     audio.dataset.voicePeer = String(userId);
     document.body.appendChild(audio);
-    const peer: Peer = { pc, audio };
+    const peer: Peer = { pc, audio, caller };
+    peer.timer = setTimeout(() => {
+      if (pc.connectionState !== 'connected') failed(userId, peer);
+    }, CONNECT_MS);
     local.current?.getTracks().forEach((t) => pc.addTrack(t, local.current!));
     if (!local.current) pc.addTransceiver('audio', { direction: 'recvonly' });
     pc.ontrack = (e) => {
@@ -134,7 +167,12 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
         else c.delete(userId);
         return { ...s, connected: c };
       });
-      if (st === 'failed') dropPeer(userId);
+      if (st === 'connected') {
+        clearTimeout(peer.timer);
+        tries.current.delete(userId);
+        setTrouble(userId, false);
+      }
+      if (st === 'failed') failed(userId, peer);
     };
     peers.current.set(userId, peer);
     return peer;
@@ -143,7 +181,7 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
   const call = async (userId: number) => {
     const ch = chan.current;
     if (!ch) return;
-    const { pc } = makePeer(userId);
+    const { pc } = makePeer(userId, true);
     await pc.setLocalDescription(await pc.createOffer());
     await gathered(pc);
     if (chan.current !== ch) return;
@@ -156,7 +194,7 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
     if (!ch || s.channelId !== ch || s.from === meId) return;
     try {
       if (s.kind === 'offer') {
-        const { pc } = makePeer(s.from);
+        const { pc } = makePeer(s.from, false);
         await pc.setRemoteDescription(JSON.parse(s.payload));
         await pc.setLocalDescription(await pc.createAnswer());
         await gathered(pc);
@@ -187,7 +225,8 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
     const ch = chan.current;
     const ids = [...peers.current.keys()];
     stopAll();
-    patch({ channelId: null, connecting: false, speaking: new Set(), connected: new Set() });
+    tries.current.clear();
+    patch({ channelId: null, connecting: false, speaking: new Set(), connected: new Set(), trouble: new Set() });
     if (ch) {
       await Promise.all(ids.map((id) => shVoiceSignal(ch, id, 'bye', '{}').catch(() => false)));
       await shVoiceLeave();
@@ -263,6 +302,10 @@ export function useVoice(meId: number, presence: { channelId: number; userId: nu
     if (!ch) return;
     const here = new Set(presence.filter((p) => p.channelId === ch).map((p) => p.userId));
     for (const id of [...peers.current.keys()]) if (!here.has(id)) dropPeer(id);
+    setState((s) => {
+      const t = new Set([...s.trouble].filter((id) => here.has(id)));
+      return t.size === s.trouble.size ? s : { ...s, trouble: t };
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presence]);
 

@@ -17,6 +17,7 @@ import {
   optValue,
   REMEMBER,
   sanitizeDraft,
+  SECTIONS,
   SIG_MODES,
   STAMPS,
   STYLES,
@@ -203,7 +204,7 @@ export function DocComposer({ refs, today, server, mine }: Props) {
     if (sig === 'draw' && !sigImage) return setRegError('Нарисуйте подпись или выберите «По имени»');
     const snapshot = key;
     start(async () => {
-      const res = await registerDocument(draft, sig === 'draw' ? sigImage : null);
+      const res = await registerDocument(draft, sig === 'draw' ? sigImage : null, server);
       if (res.ok) {
         setRegistered({ code: res.code, key: snapshot });
         router.refresh();
@@ -336,7 +337,11 @@ export function DocComposer({ refs, today, server, mine }: Props) {
             {live ? (
               <>
                 <p className="form-ok">
-                  <BadgeCheck size={18} aria-hidden="true" /> Внесён в реестр: № {fmtCode(live)}
+                  <BadgeCheck size={18} aria-hidden="true" /> Внесён в реестр {server}: № {fmtCode(live)}
+                </p>
+                <p className="small muted">
+                  Лежит в разделе «{SECTIONS[doc.org]}».{' '}
+                  <Link className="ulink" href={`/laws/ogp/registry?s=${encodeURIComponent(server)}`}>Открыть реестр</Link>
                 </p>
                 <p className="small muted">На листе появился QR-код. По нему любой откроет страницу проверки и увидит, что документ настоящий.</p>
                 <div className="ogp__copy">
@@ -402,7 +407,8 @@ function MyDocs({ mine, onLoad }: { mine: MyDoc[]; onLoad: (d: MyDoc) => void })
               </Link>
               <span className="small muted">
                 № {fmtCode(d.code)} · {d.created}
-                {d.revoked && <b className="my-docs__void"> · отозван</b>}
+                {d.server && ` · ${d.server}`}
+                {d.revoked ? <b className="my-docs__void"> · отозван</b> : d.executed && <b className="my-docs__done"> · исполнено</b>}
               </span>
             </div>
             <div className="my-docs__acts">

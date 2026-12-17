@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, GripVertical, Network, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, GripVertical, Network, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -120,8 +120,10 @@ export function TreeBoard({ tree, editable, accounts }: { tree: TreeNode[]; edit
 
   return (
     <>
-      <div className="page-head">
-        <h1 className="h-page">Состав</h1>
+      <div className="staff-sec__head">
+        <h2 className="staff-sec__title">
+          <Users size={20} aria-hidden="true" /> Семья
+        </h2>
         <div className="staff-head">
           <span className="muted" style={{ fontWeight: 800 }}>В древе: {total}</span>
           {editable && (

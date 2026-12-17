@@ -32,12 +32,14 @@ export async function GET(req: Request) {
   let ctx = serverId ? await ctxById(serverId, me) : null;
   if (!ctx) return new Response('Forbidden', { status: 403 });
 
-  let lastId = toNum(req.headers.get('last-event-id') ?? url.searchParams.get('after'));
+  // id события — «последнее сообщение:последний сигнал»: при переподключении не теряем ни то, ни другое.
+  const [evMsg, evSig] = (req.headers.get('last-event-id') ?? '').split(':');
+  let lastId = toNum(evMsg || url.searchParams.get('after'));
   if (!lastId) {
     const [r] = await db()<{ id: number }[]>`select coalesce(max(id), 0)::bigint as id from sh_messages`;
     lastId = Number(r?.id ?? 0);
   }
-  let lastSignal = toNum(url.searchParams.get('sig'));
+  let lastSignal = toNum(evSig || url.searchParams.get('sig'));
   if (!lastSignal) {
     const [r] = await db()<{ id: number }[]>`select coalesce(max(id), 0)::bigint as id from sh_signals where to_id = ${me.id}`;
     lastSignal = Number(r?.id ?? 0);
@@ -59,10 +61,10 @@ export async function GET(req: Request) {
         try { controller.close(); } catch { /* уже закрыт */ }
       };
       req.signal.addEventListener('abort', close);
-      const send = (event: string, data: unknown, id?: number) => {
-        if (!closed) controller.enqueue(enc.encode(`${id ? `id: ${id}\n` : ''}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+      const send = (event: string, data: unknown, withId = false) => {
+        if (!closed) controller.enqueue(enc.encode(`${withId ? `id: ${lastId}:${lastSignal}\n` : ''}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
       };
-      controller.enqueue(enc.encode('retry: 1500\n: connected\n\n'));
+      controller.enqueue(enc.encode(`retry: 1500\nid: ${lastId}:${lastSignal}\nevent: hello\ndata: {"sig":${lastSignal}}\n\n`));
       let lastPing = Date.now();
       let lastCtx = Date.now();
       let voiceJson = '';
@@ -99,7 +101,7 @@ export async function GET(req: Request) {
           const msgs: ShMessage[] = await streamMessagesAfter(channels, lastId);
           for (const m of msgs) {
             lastId = m.id;
-            send('message', m, m.id);
+            send('message', m, true);
           }
           const changed = await streamMessagesChanged(channels, changedSince, lastId);
           for (const m of changed.items) send('update', m);
@@ -120,7 +122,7 @@ export async function GET(req: Request) {
             order by id limit 50`;
           for (const s of signals) {
             lastSignal = s.id;
-            send('signal', { id: s.id, channelId: s.channel_id, from: s.from_id, kind: s.kind, payload: s.payload });
+            send('signal', { id: s.id, channelId: s.channel_id, from: s.from_id, kind: s.kind, payload: s.payload }, true);
           }
           if (Date.now() - lastPing > PING_MS) {
             controller.enqueue(enc.encode(': ping\n\n'));

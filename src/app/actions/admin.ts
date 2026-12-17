@@ -8,7 +8,7 @@ import { encryptSecret, parseEmail, sendMail } from '@/lib/email';
 import { staffWith } from '@/lib/guard';
 import { hashPassword } from '@/lib/password';
 import { isRole, type Role } from '@/lib/roles';
-import { cleanDownloadUrl } from '@/lib/settings';
+import { cleanDownloadUrl, cleanTurnUrls } from '@/lib/settings';
 import { maxAssignableStaff, mayGiveRole, outranks, type Perm } from '@/lib/staff';
 import { cleanLine } from '@/lib/text';
 import type { FormState } from './auth';
@@ -146,6 +146,30 @@ export async function saveLauncherUrl(_prev: FormState, form: FormData): Promise
   }
   revalidatePath('/', 'layout');
   return { ok: url ? 'Ссылка сохранена — кнопка «Скачать лаунчер» видна всем' : 'Ссылка убрана' };
+}
+
+/** TURN-сервер для голоса. Логин и пароль TURN всё равно получает каждый участник голосового — это не секрет сайта. */
+export async function saveTurnSettings(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await staffWith('settings');
+  if (!me) return { error: 'Нет доступа' };
+  const urls = cleanTurnUrls(form.get('urls'));
+  if (urls === null) return { error: 'Адреса: например turn:global.relay.metered.ca:80 или turns:…:443?transport=tcp (до 6 штук)' };
+  const user = cleanLine(form.get('user'), 200);
+  const pass = String(form.get('pass') ?? '').trim();
+  if (pass.length > 300) return { error: 'Слишком длинный пароль' };
+  if (!urls.length) {
+    await db()`delete from settings where key in ('turn_urls', 'turn_user', 'turn_pass')`;
+    return { ok: 'TURN выключен — голос идёт только напрямую' };
+  }
+  if (!user) return { error: 'Укажите логин TURN' };
+  const rows: [string, string][] = [['turn_urls', urls.join(' ')], ['turn_user', user]];
+  if (pass) rows.push(['turn_pass', pass]);
+  for (const [key, value] of rows) {
+    await db()`
+      insert into settings (key, value) values (${key}, ${value})
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  return { ok: 'TURN сохранён — голос пойдёт через него, если напрямую не соединиться' };
 }
 
 const HOST_RE = /^[a-z0-9.-]{3,100}$/i;

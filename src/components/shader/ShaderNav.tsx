@@ -1,6 +1,6 @@
 'use client';
 
-import { AppWindow, BookOpenText, FileSignature, House, Network, Server } from 'lucide-react';
+import { BookOpenText, FileSignature, House, MessageCircle, Network, Server } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { AppLink } from '../AppLink';
 
@@ -10,7 +10,7 @@ const LINKS = [
   { href: '/laws/ogp', label: 'Документы', icon: FileSignature, match: (p: string) => p.startsWith('/laws/ogp') },
   { href: '/laws', label: 'Памятка', icon: BookOpenText, match: (p: string) => p === '/laws' },
   { href: '/staff', label: 'Состав', icon: Network, match: (p: string) => p.startsWith('/staff') },
-  { href: '/shader/apps', label: 'Программы', icon: AppWindow, match: (p: string) => p.startsWith('/shader/apps') },
+  { href: '/shader/dm', label: 'Сообщения', icon: MessageCircle, match: (p: string) => p.startsWith('/shader/dm') },
 ];
 
 export function ShaderNav() {

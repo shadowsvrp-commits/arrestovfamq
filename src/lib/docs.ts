@@ -48,6 +48,20 @@ export const ORGS = {
 export type OrgKey = keyof typeof ORGS;
 export const isOrg = (x: unknown): x is OrgKey => typeof x === 'string' && Object.hasOwn(ORGS, x);
 
+/** Раздел реестра сервера, куда попадает документ: определяется ведомством на бланке. */
+export const SECTIONS: Record<OrgKey, string> = {
+  court: 'Судебные постановления',
+  ag: 'Прокуратура',
+  gov: 'Правительство',
+  lspd: 'LSPD',
+  lscsd: 'LSCSD',
+  fib: 'FIB',
+  sang: 'SANG',
+  ems: 'EMS',
+  family: 'Семья',
+};
+export const SECTION_KEYS = Object.keys(SECTIONS) as OrgKey[];
+
 // ───────── Бланки, печати, подпись ─────────
 
 export const STYLES = [

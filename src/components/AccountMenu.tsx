@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, EyeOff, KeyRound, LogOut, ShieldCheck, UserPen, UserPlus, Users, X } from 'lucide-react';
+import { Eye, EyeOff, Gamepad2, KeyRound, LogOut, ShieldCheck, UserPen, UserPlus, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { changePassword, logout, logoutAll } from '@/app/actions/auth';
@@ -100,6 +100,9 @@ export function AccountMenu({ nick, role, saved, variant, avatar, frame, prefs }
               </Link>
               <Link href="/profile#security" className="btn btn--ghost btn--block" onClick={() => dialog.current?.close()}>
                 <ShieldCheck size={18} /> Безопасность и устройства
+              </Link>
+              <Link href="/shader/link" className="btn btn--ghost btn--block" onClick={() => dialog.current?.close()}>
+                <Gamepad2 size={18} /> Подключить игру по коду
               </Link>
               <button type="button" className="btn btn--ghost btn--block" onClick={() => setMode('password')}>
                 <KeyRound size={18} /> Сменить пароль

@@ -20,7 +20,7 @@ export type ShChannel = {
   synced: boolean;
   perms: number;
 };
-export type ShServer = { id: number; slug: string; name: string; about: string; ownerId: number | null; logChannelId: number | null; autoJoin: boolean };
+export type ShServer = { id: number; slug: string; name: string; about: string; ownerId: number | null; logChannelId: number | null; autoJoin: boolean; icon: string | null };
 export type ShCtx = {
   server: ShServer;
   roles: ShRole[];
@@ -56,13 +56,14 @@ export const ensureMember = cache(async (userId: number): Promise<void> => {
 });
 
 export const myServers = cache(async (userId: number) => {
-  return db()<{ id: number; slug: string; name: string }[]>`
-    select s.id, s.slug, s.name from sh_servers s
+  const rows = await db()<{ id: number; slug: string; name: string; icon_path: string | null }[]>`
+    select s.id, s.slug, s.name, s.icon_path from sh_servers s
     join sh_members m on m.server_id = s.id and m.user_id = ${userId}
     order by s.auto_join desc, s.id`;
+  return rows.map(({ icon_path, ...s }) => ({ ...s, icon: icon_path ? imageUrl(icon_path) : null }));
 });
 
-type ServerRow = { id: number; slug: string; name: string; about: string; owner_id: number | null; log_channel_id: number | null; auto_join: boolean };
+type ServerRow = { id: number; slug: string; name: string; about: string; owner_id: number | null; log_channel_id: number | null; auto_join: boolean; icon_path: string | null };
 
 /** Контекст участника на сервере. null — сервера нет или вы не участник. */
 async function loadCtx(server: ServerRow | undefined, me: CurrentUser): Promise<ShCtx | null> {
@@ -106,7 +107,7 @@ async function loadCtx(server: ServerRow | undefined, me: CurrentUser): Promise<
     };
   });
   return {
-    server: { id: server.id, slug: server.slug, name: server.name, about: server.about, ownerId: server.owner_id, logChannelId: server.log_channel_id, autoJoin: server.auto_join },
+    server: { id: server.id, slug: server.slug, name: server.name, about: server.about, ownerId: server.owner_id, logChannelId: server.log_channel_id, autoJoin: server.auto_join, icon: server.icon_path ? imageUrl(server.icon_path) : null },
     roles, everyoneId, meId: me.id, myRoleIds, isOwner, base,
     top: topPosition(roles, myRoleIds, isOwner),
     timeoutUntil: member.timeout_until && member.timeout_until > new Date() ? member.timeout_until : null,
@@ -115,18 +116,18 @@ async function loadCtx(server: ServerRow | undefined, me: CurrentUser): Promise<
 }
 
 export const ctxBySlug = cache(async (slug: string, me: CurrentUser) => {
-  const [s] = await db()<ServerRow[]>`select id, slug, name, about, owner_id, log_channel_id, auto_join from sh_servers where slug = ${slug}`;
+  const [s] = await db()<ServerRow[]>`select id, slug, name, about, owner_id, log_channel_id, auto_join, icon_path from sh_servers where slug = ${slug}`;
   return loadCtx(s, me);
 });
 
 export async function ctxById(serverId: number, me: CurrentUser) {
-  const [s] = await db()<ServerRow[]>`select id, slug, name, about, owner_id, log_channel_id, auto_join from sh_servers where id = ${serverId}`;
+  const [s] = await db()<ServerRow[]>`select id, slug, name, about, owner_id, log_channel_id, auto_join, icon_path from sh_servers where id = ${serverId}`;
   return loadCtx(s, me);
 }
 
 export async function ctxByChannel(channelId: number, me: CurrentUser) {
   const [s] = await db()<ServerRow[]>`
-    select s.id, s.slug, s.name, s.about, s.owner_id, s.log_channel_id, s.auto_join
+    select s.id, s.slug, s.name, s.about, s.owner_id, s.log_channel_id, s.auto_join, s.icon_path
     from sh_servers s join sh_channels c on c.server_id = s.id where c.id = ${channelId}`;
   const ctx = await loadCtx(s, me);
   const channel = ctx?.channels.find((c) => c.id === channelId);
@@ -274,12 +275,12 @@ export async function getApps(all = false): Promise<ShApp[]> {
     ${all ? sql`` : sql`where enabled`} order by position, id`;
 }
 
-export type ServerCard = { id: number; slug: string; name: string; about: string; members: number; online: number; voice: number };
+export type ServerCard = { id: number; slug: string; name: string; about: string; icon: string | null; members: number; online: number; voice: number };
 
 /** Серверы участника для главной SHADER: сколько участников, кто в сети, кто в голосовых. */
 export async function serverCards(userId: number): Promise<ServerCard[]> {
-  return db()<ServerCard[]>`
-    select s.id, s.slug, s.name, s.about,
+  const rows = await db()<(Omit<ServerCard, 'icon'> & { icon_path: string | null })[]>`
+    select s.id, s.slug, s.name, s.about, s.icon_path,
       (select count(*)::int from sh_members m join users u on u.id = m.user_id where m.server_id = s.id and u.banned_at is null) as members,
       (select count(distinct m.user_id)::int from sh_members m join sessions se on se.user_id = m.user_id
         where m.server_id = s.id and se.expires_at > now() and se.last_seen_at > now() - interval '10 minutes') as online,
@@ -287,6 +288,7 @@ export async function serverCards(userId: number): Promise<ServerCard[]> {
         where c.server_id = s.id and v.seen_at > now() - interval '30 seconds') as voice
     from sh_servers s join sh_members me on me.server_id = s.id and me.user_id = ${userId}
     order by s.auto_join desc, s.id`;
+  return rows.map(({ icon_path, ...s }) => ({ ...s, icon: icon_path ? imageUrl(icon_path) : null }));
 }
 
 /** Кто из участников сервера в сети (заходил за 10 минут). */

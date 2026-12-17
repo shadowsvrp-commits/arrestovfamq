@@ -1,8 +1,6 @@
 'use client';
 
-import {
-  ChevronDown, ChevronRight, Crown, Hash, Headphones, HeadphoneOff, Lock, Menu, Mic, MicOff, PhoneOff, Settings, Timer, UserCheck, Users, Volume2, X,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Crown, Hash, HeadphoneOff, Headphones, Lock, Menu, MessageCircle, Mic, MicOff, PhoneOff, Settings, Timer, UserCheck, Users, Volume2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -84,7 +82,7 @@ const COLLAPSE_KEY = 'shader:collapsed';
 
 type Props = {
   server: ServerCtx['server'];
-  servers: { id: number; slug: string; name: string }[];
+  servers: { id: number; slug: string; name: string; icon: string | null }[];
   me: Me;
   roles: ShRole[];
   everyoneId: number;
@@ -95,6 +93,8 @@ type Props = {
   canSettings: boolean;
   syncedAt: number;
   startAfter: number;
+  /** STUN/TURN для голоса — из настроек сайта */
+  ice: RTCIceServer[];
   children: React.ReactNode;
 };
 
@@ -117,13 +117,14 @@ export function ServerApp(props: Props) {
   const currentRef = useRef(currentId);
   currentRef.current = currentId;
   const lastId = useRef(props.startAfter);
+  const lastSig = useRef(0);
 
   // «в сети» обновляет поток сервера раз в 30 с
   const members = useMemo(
     () => (onlineSet ? props.members.map((m) => ({ ...m, online: onlineSet.has(m.id) || m.id === me.id })) : props.members),
     [props.members, onlineSet, me.id],
   );
-  const v = useVoice(me.id, voice);
+  const v = useVoice(me.id, voice, props.ice);
   // себя показываем в голосовом сразу, не дожидаясь потока сервера
   const voiceShown = useMemo(() => {
     const others = voice.filter((x) => x.userId !== me.id);
@@ -165,8 +166,11 @@ export function ServerApp(props: Props) {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     const connect = () => {
-      es = new EventSource(`/api/shader/stream?s=${server.id}&after=${lastId.current}&since=${props.syncedAt}`);
+      es = new EventSource(`/api/shader/stream?s=${server.id}&after=${lastId.current}&sig=${lastSig.current}&since=${props.syncedAt}`);
       es.onopen = () => setLive(true);
+      es.addEventListener('hello', (e) => {
+        lastSig.current = Math.max(lastSig.current, Number((JSON.parse((e as MessageEvent).data) as { sig: number }).sig) || 0);
+      });
       es.addEventListener('message', (e) => {
         const m = JSON.parse((e as MessageEvent).data) as ShMessage;
         lastId.current = Math.max(lastId.current, m.id);
@@ -179,7 +183,11 @@ export function ServerApp(props: Props) {
       });
       es.addEventListener('online', (e) => setOnlineSet(new Set(JSON.parse((e as MessageEvent).data) as number[])));
       es.addEventListener('voice', (e) => setVoice(JSON.parse((e as MessageEvent).data) as VoiceEntry[]));
-      es.addEventListener('signal', (e) => void onSignalRef.current(JSON.parse((e as MessageEvent).data) as Signal));
+      es.addEventListener('signal', (e) => {
+        const sig = JSON.parse((e as MessageEvent).data) as Signal;
+        lastSig.current = Math.max(lastSig.current, sig.id);
+        void onSignalRef.current(sig);
+      });
       es.addEventListener('perms', () => router.refresh());
       es.addEventListener('kicked', () => {
         es?.close();
@@ -255,7 +263,7 @@ export function ServerApp(props: Props) {
   const vs = v.state;
   const voiceChannel = channels.find((c) => c.id === vs.channelId);
 
-  const item = (c: ShChannel) => {
+  const item = (c: ShChannel, inPrivate = false) => {
     const here = voiceShown.filter((x) => x.channelId === c.id);
     const href = `/shader/s/${server.slug}/${c.id}`;
     return (
@@ -271,7 +279,7 @@ export function ServerApp(props: Props) {
         >
           {channelIcon(c.kind)}
           <span className="sh-ch__name">{c.emoji && <span className="sh-ch__emoji">{c.emoji}</span>}{c.name}</span>
-          {isPrivate(c) && <Lock size={13} className="sh-ch__lock" aria-label="Закрытый канал" />}
+          {!inPrivate && isPrivate(c) && <Lock size={13} className="sh-ch__lock" aria-label="Закрытый канал" />}
         </Link>
         {here.length > 0 && (
           <ul className="sh-ch__voice">
@@ -318,10 +326,13 @@ export function ServerApp(props: Props) {
         <div className="sh-left">
           <nav className="sh-rail" aria-label="Серверы">
             <Link href="/shader" className="sh-rail__btn sh-rail__home" title="SHADER — главная"><BatMark size={30} /></Link>
+            <Link href="/shader/dm" className="sh-rail__btn sh-rail__dm" title="Личные сообщения" aria-label="Личные сообщения">
+              <MessageCircle size={22} aria-hidden="true" />
+            </Link>
             <span className="sh-rail__sep" aria-hidden="true" />
             {props.servers.map((s) => (
               <Link key={s.id} href={`/shader/s/${s.slug}`} className="sh-rail__btn" aria-current={s.id === server.id ? 'page' : undefined} title={s.name}>
-                {s.name.slice(0, 1)}
+                {s.icon ? <img src={s.icon} alt="" width={48} height={48} className="sh-rail__img" decoding="async" /> : s.name.slice(0, 1)}
               </Link>
             ))}
           </nav>
@@ -336,17 +347,20 @@ export function ServerApp(props: Props) {
               <button type="button" className="icon-btn sh-only-mobile" aria-label="Закрыть" onClick={() => setDrawer('none')}><X size={18} /></button>
             </header>
             <div className="sh-channels__list">
-              <ul className="sh-chlist">{loose.map(item)}</ul>
+              <ul className="sh-chlist">{loose.map((c) => item(c))}</ul>
               {cats.map((cat) => {
                 const list = kids(cat.id);
                 const shut = collapsed.includes(cat.id);
+                // Закрытая категория (например, «для старших») помечается один раз в заголовке, а не замком на каждом канале.
+                const closed = isPrivate(cat);
                 return (
-                  <section key={cat.id} className="sh-cat">
+                  <section key={cat.id} className="sh-cat" data-private={closed ? '' : undefined}>
                     <button type="button" className="sh-cat__head" aria-expanded={!shut} onClick={() => toggleCat(cat.id)}>
                       {shut ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-                      <span>{cat.name}</span>
+                      <span className="sh-cat__name">{cat.name}</span>
+                      {closed && <span className="sh-cat__tag"><Lock size={10} aria-hidden="true" />закрытая</span>}
                     </button>
-                    <ul className="sh-chlist">{list.filter((c) => !shut || c.id === currentId || unread[c.id] || voiceShown.some((x) => x.channelId === c.id)).map(item)}</ul>
+                    <ul className="sh-chlist">{list.filter((c) => !shut || c.id === currentId || unread[c.id] || voiceShown.some((x) => x.channelId === c.id)).map((c) => item(c, closed && isPrivate(c)))}</ul>
                   </section>
                 );
               })}
@@ -361,6 +375,12 @@ export function ServerApp(props: Props) {
               </div>
             )}
             {vs.error && <p className="sh-voicebar__err" role="alert">{vs.error}</p>}
+            {vs.channelId && vs.trouble.size > 0 && (
+              <p className="sh-voicebar__err" role="alert">
+                Нет связи с {[...vs.trouble].map((id) => members.find((m) => m.id === id)?.nick ?? 'участником').join(', ')}: сеть не пропускает прямой звонок.
+                {props.ice.length < 2 && ' Нужен TURN-сервер — его включает администратор в админке, раздел «Голос».'}
+              </p>
+            )}
             <footer className="sh-me">
               <Avatar nick={me.nick} src={me.avatar} size={34} />
               <span className="sh-me__name">

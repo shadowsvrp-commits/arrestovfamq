@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { LawBook } from '@/components/laws/LawBook';
-import { LawsTabs } from '@/components/laws/LawsTabs';
 import { requireMember } from '@/lib/guard';
 import { getLawArticles, getLawDocs, getLawQuick } from '@/lib/laws';
 import { pickLawServer } from '@/lib/laws-server';
@@ -21,9 +20,8 @@ export default async function LawsPage({ searchParams }: { searchParams: Promise
   return (
     <div className="page">
       <div className="page-head">
-        <h1 className="h-page">Законы</h1>
+        <h1 className="h-page">Памятка: законы</h1>
       </div>
-      <LawsTabs active="laws" server={server} />
       <LawBook key={server} server={server} docs={docs} articles={articles} quick={quick} canPin={can(me.staffLevel, 'laws')} open={open} />
     </div>
   );

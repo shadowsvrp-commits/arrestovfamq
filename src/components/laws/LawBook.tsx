@@ -270,16 +270,6 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
             )}
           </span>
         </label>
-        <div className="chips lawbook__codes" role="group" aria-label="Свод">
-          <button type="button" className="code-chip" aria-pressed={code === ''} onClick={() => pickCode('')}>
-            Все
-          </button>
-          {docs.map((d) => (
-            <button key={d.id} type="button" className="code-chip" aria-pressed={code === d.code} onClick={() => pickCode(d.code)}>
-              {d.code}
-            </button>
-          ))}
-        </div>
       </div>
 
       {usesBase && (
@@ -298,7 +288,7 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
       {focus && (
         <div className="law-focus">
           <button type="button" className="btn btn--ghost btn--sm law-focus__back" onClick={closeFocus}>
-            <ArrowLeft size={16} /> {code ? `К своду ${code}` : result ? 'К поиску' : 'Ко всем сводам'}
+            <ArrowLeft size={16} /> {code ? `Назад: ${docs.find((d) => d.code === code)?.name ?? code}` : result ? 'К поиску' : 'Ко всем законам'}
           </button>
           {focused ? (
             <LawCard key={focused.ref} it={focused} mark={null} searching doc={docById.get(focused.doc)} {...cardProps(focused)} />
@@ -356,13 +346,21 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
           {docs.length === 0 && <p className="empty panel">Законы ещё не загружены. Их добавляет админ.</p>}
           {docs.map((d) => (
             <button key={d.id} type="button" className="panel code-card" onClick={() => pickCode(d.code)}>
-              <span className="code-card__code">{d.code}</span>
               <span className="code-card__name">{d.name}</span>
               <span className="small muted">
                 {d.count} ст. · {d.server === server ? server : d.fallback ? `редакция ${d.server}` : 'все сервера'}
               </span>
             </button>
           ))}
+        </div>
+      )}
+
+      {!focus && browsing && code && (
+        <div className="law-open">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => pickCode('')}>
+            <ArrowLeft size={16} /> Все законы
+          </button>
+          <h2 className="law-open__name">{docs.find((d) => d.code === code)?.name ?? code}</h2>
         </div>
       )}
 
@@ -394,7 +392,7 @@ export function LawBook({ server, docs, articles, quick, canPin, open }: Props) 
           <Fragment key={d.id}>
             {i > 0 && ', '}
             <a href={d.url!} target="_blank" rel="noopener noreferrer" className="ulink">
-              {d.code}
+              {d.name}
             </a>
           </Fragment>
         ))}

@@ -75,7 +75,7 @@ export function ChannelView({ channelId, initial, hasOlder: olderAtStart }: { ch
     if (initial.length) scheduleRead(initial[initial.length - 1].id);
     const off = s.subscribe(channelId, {
       message: (m) => {
-        setMessages((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m].sort((a, b) => a.id - b.id).slice(-800)));
+        setMessages((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m].sort((a, b) => a.id - b.id).slice(-400)));
         if (!stick.current && m.userId !== s.me.id) setBelow((n) => n + 1);
         if (stick.current) scheduleRead(m.id);
         s.markSeen(channelId);
@@ -289,7 +289,7 @@ export function ChannelView({ channelId, initial, hasOlder: olderAtStart }: { ch
             value={draft}
             maxLength={MSG_MAX}
             disabled={!canSend}
-            placeholder={canSend ? `Написать в #${channel.name}` : s.me.timeoutUntil && !s.me.isOwner ? 'У вас тайм-аут — писать пока нельзя' : 'В этом канале у вас нет права писать'}
+            placeholder={canSend ? `Написать в #${channel.name}` : s.me.timeoutUntil && !s.me.isOwner ? 'У вас тайм-аут — писать пока нельзя' : 'Только чтение — здесь пишет администрация'}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKey}
             aria-label="Сообщение"

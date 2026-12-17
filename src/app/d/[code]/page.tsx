@@ -1,4 +1,4 @@
-import { BadgeCheck, OctagonX } from 'lucide-react';
+import { BadgeCheck, CircleCheckBig, OctagonX } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,7 +8,7 @@ import { DocExport } from '@/components/docs/DocExport';
 import { Paper } from '@/components/docs/Paper';
 import { getCurrentUser } from '@/lib/auth';
 import { docFonts } from '@/lib/doc-fonts';
-import { buildDoc, docTitle, draftValues, fmtCode, normCode, sanitizeDraft } from '@/lib/docs';
+import { buildDoc, docTitle, draftValues, fmtCode, normCode, sanitizeDraft, SECTIONS, type StampId } from '@/lib/docs';
 import { siteOrigin } from '@/lib/discord';
 import { needsEmail } from '@/lib/guard';
 import { getDocument } from '@/lib/queries';
@@ -45,6 +45,10 @@ export default async function RegistryDocPage({ params }: Params) {
   const isAuthor = member && me!.id === row.authorId;
   const moderator = member && can(me!.staffLevel, 'deleteContent');
   const revoked = !!row.revoked;
+  const executed = !revoked && row.executed;
+  // Исполненный документ перерисовывается с печатью «ИСПОЛНЕНО».
+  const stamps: StampId[] = executed && !draft.stamps.includes('executed') ? [...draft.stamps, 'executed'] : draft.stamps;
+  const section = row.section ? SECTIONS[row.section as keyof typeof SECTIONS] : null;
 
   return (
     <div className={`page ${docFonts}`}>
@@ -52,13 +56,18 @@ export default async function RegistryDocPage({ params }: Params) {
         <h1 className="h-page">Реестр документов</h1>
       </div>
 
-      <section className={`verify verify--${revoked ? 'bad' : 'ok'}`} aria-live="polite">
-        {revoked ? <OctagonX size={28} aria-hidden="true" /> : <BadgeCheck size={28} aria-hidden="true" />}
+      <section className={`verify verify--${revoked ? 'bad' : executed ? 'done' : 'ok'}`} aria-live="polite">
+        {revoked ? <OctagonX size={28} aria-hidden="true" /> : executed ? <CircleCheckBig size={28} aria-hidden="true" /> : <BadgeCheck size={28} aria-hidden="true" />}
         <div>
-          <p className="verify__title">{revoked ? 'Документ отозван' : 'Документ подлинный'}</p>
+          <p className="verify__title">{revoked ? 'Документ отозван' : executed ? 'Документ подлинный · исполнено' : 'Документ подлинный'}</p>
           <p className="verify__text">
             {docTitle(doc)}
             {doc.sub ? ` ${doc.sub}` : ''} · № в реестре {fmtCode(row.code)}
+            {row.server && (
+              <>
+                {' '}· <Link className="ulink" href={`/laws/ogp/registry?s=${encodeURIComponent(row.server)}${row.section ? `&sec=${row.section}` : ''}`}>{row.server}{section ? ` — ${section}` : ''}</Link>
+              </>
+            )}
             <br />
             Внесён {row.created}
             {member && row.authorNick ? (
@@ -69,17 +78,25 @@ export default async function RegistryDocPage({ params }: Params) {
               ' участником SHADER'
             )}
             {revoked && ` · отозван ${row.revoked}`}
+            {executed && (
+              <>
+                <br />
+                Исполнено {executed.at}
+                {member && executed.by ? ` · отметил ${executed.by}` : ''}
+                {executed.note ? ` · ${executed.note}` : ''}
+              </>
+            )}
           </p>
         </div>
       </section>
 
       <div className="docview">
-        <Paper doc={doc} style={draft.style} stamps={draft.stamps} sig={draft.sig} sigImage={row.signature} code={row.code} qr={qr} verifyUrl={url} revoked={revoked} layout={draft.layout} uid="reg" holes="blank" />
+        <Paper doc={doc} style={draft.style} stamps={stamps} sig={draft.sig} sigImage={row.signature} code={row.code} qr={qr} verifyUrl={url} revoked={revoked} layout={draft.layout} uid="reg" holes="blank" />
         <DocExport
-          paper={{ doc, style: draft.style, stamps: draft.stamps, sig: draft.sig, sigImage: row.signature, code: row.code, qr, verifyUrl: url, revoked, layout: draft.layout }}
+          paper={{ doc, style: draft.style, stamps, sig: draft.sig, sigImage: row.signature, code: row.code, qr, verifyUrl: url, revoked, layout: draft.layout }}
           filename={`${docTitle(doc)} ${fmtCode(row.code)}`}
         />
-        {(isAuthor || moderator) && <DocAdmin code={row.code} canRevoke={!revoked} canDelete={moderator} />}
+        {(isAuthor || moderator) && <DocAdmin code={row.code} canRevoke={!revoked} canDelete={moderator} executed={revoked ? null : !!executed} />}
         <p className="small muted">
           Документ ролевой игры, внесён в реестр SHADER. Если QR-код на листе ведёт не сюда или номер не находится — документ поддельный.
         </p>

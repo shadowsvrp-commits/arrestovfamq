@@ -7,7 +7,7 @@
  */
 
 import {
-  AtSign, Ban, Check, ChevronRight, Clock, Copy, Crown, DoorOpen, Plus, ShieldAlert, Timer, TimerOff, UserRound, X,
+  AtSign, Ban, Check, ChevronRight, Clock, Copy, Crown, DoorOpen, MessageCircle, Plus, ShieldAlert, Timer, TimerOff, UserRound, X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
@@ -141,6 +141,7 @@ export function MemberPop(props: Props) {
     return (
       <div ref={ref} className="mp-menu" data-flip={pos?.flip ? '' : undefined} role="menu" aria-label={`Действия: ${pop.nick}`} style={style} onContextMenu={(e) => e.preventDefault()}>
         <button type="button" role="menuitem" onClick={() => asCard()}><UserRound size={16} /> Профиль</button>
+        {pop.userId !== me.id && <button type="button" role="menuitem" onClick={() => { onClose(); router.push(`/shader/dm/${encodeURIComponent(pop.nick)}`); }}><MessageCircle size={16} /> Написать</button>}
         {props.canMention && <button type="button" role="menuitem" onClick={mention}><AtSign size={16} /> Упомянуть</button>}
         <button type="button" role="menuitem" onClick={copy}><Copy size={16} /> Копировать ник</button>
         {(can.roles || can.timeout || can.kick || can.ban) && <hr />}
@@ -234,6 +235,7 @@ export function MemberPop(props: Props) {
         )}
 
         <div className="mp__btns">
+          {pop.userId !== me.id && <AppLink href={`/shader/dm/${encodeURIComponent(pop.nick)}`} className="btn btn--accent btn--sm"><MessageCircle size={16} /> Написать</AppLink>}
           <AppLink href={`/u/${encodeURIComponent(pop.nick)}`} className="btn btn--ghost btn--sm"><UserRound size={16} /> Профиль</AppLink>
           {props.canMention && <button type="button" className="btn btn--ghost btn--sm" onClick={mention}><AtSign size={16} /> Упомянуть</button>}
         </div>

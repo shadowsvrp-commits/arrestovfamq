@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { clearServerIcon, setServerIcon } from '@/lib/avatar';
 import { APP_ICONS } from '@/components/shader/AppIcon';
 import type { CurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
@@ -37,6 +38,14 @@ export async function shSaveServer(serverId: unknown, form: FormData): Promise<D
   const name = text(form.get('name'), 40);
   const about = text(form.get('about'), 300);
   if (name.length < 2) return fail('Название — от 2 символов');
+  const icon = form.get('icon');
+  if (icon instanceof File && icon.size > 0) {
+    if (icon.size > 1_900_000) return fail('Картинка — до 2 МБ');
+    const r = await setServerIcon(a.ctx.server.id, Buffer.from(await icon.arrayBuffer()));
+    if ('error' in r) return fail(r.error);
+  } else if (form.get('iconClear') === '1') {
+    await clearServerIcon(a.ctx.server.id);
+  }
   await db()`update sh_servers set name = ${name}, about = ${about} where id = ${a.ctx.server.id}`;
   if (name !== a.ctx.server.name) await serverLog(a.ctx, `${a.me.nick} переименовал сервер: «${a.ctx.server.name}» → «${name}»`);
   refresh(a.ctx);

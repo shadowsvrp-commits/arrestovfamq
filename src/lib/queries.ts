@@ -141,31 +141,81 @@ export type RegistryDoc = {
   authorNick: string | null;
   created: string;
   revoked: string | null;
+  server: string | null;
+  section: string | null;
+  executed: { at: string; by: string | null; note: string | null } | null;
 };
 
 export async function getDocument(code: string): Promise<RegistryDoc | null> {
   const [r] = await db()<{
     code: string; title: string; tpl: string; style: string; data: unknown; signature: string | null;
     author_id: number | null; nick: string | null; created_at: Date; revoked_at: Date | null;
+    server: string | null; section: string | null; executed_at: Date | null; executed_note: string | null; ex_nick: string | null;
   }[]>`
-    select d.code, d.title, d.tpl, d.style, d.data, d.signature, d.author_id, u.nick, d.created_at, d.revoked_at
-    from documents d left join users u on u.id = d.author_id
+    select d.code, d.title, d.tpl, d.style, d.data, d.signature, d.author_id, u.nick, d.created_at, d.revoked_at,
+           d.server, d.section, d.executed_at, d.executed_note, x.nick as ex_nick
+    from documents d left join users u on u.id = d.author_id left join users x on x.id = d.executed_by
     where d.code = ${code}`;
   if (!r) return null;
   return {
     code: r.code, title: r.title, tpl: r.tpl, style: r.style, data: r.data, signature: r.signature,
     authorId: r.author_id === null ? null : Number(r.author_id), authorNick: r.nick,
     created: fmtDayTime(r.created_at), revoked: r.revoked_at ? fmtDayTime(r.revoked_at) : null,
+    server: r.server, section: r.section,
+    executed: r.executed_at ? { at: fmtDayTime(r.executed_at), by: r.ex_nick, note: r.executed_note } : null,
   };
 }
 
-export type MyDoc = { code: string; title: string; created: string; revoked: boolean; data: unknown; signature: string | null };
+export type RegistryRow = { code: string; title: string; created: string; author: string | null; status: 'active' | 'executed' | 'revoked'; section: string };
+
+/** Реестр сервера: документы раздела (или всех разделов), новые сверху, и сколько их в каждом разделе. */
+export async function getRegistry(server: string, section: string | null, q: string): Promise<{ rows: RegistryRow[]; counts: Record<string, number> }> {
+  const like = q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+  const [rows, counts] = await Promise.all([
+    db()<{ code: string; title: string; created_at: Date; nick: string | null; revoked_at: Date | null; executed_at: Date | null; section: string }[]>`
+      select d.code, d.title, d.created_at, u.nick, d.revoked_at, d.executed_at, d.section
+      from documents d left join users u on u.id = d.author_id
+      where d.server = ${server}
+        ${section ? db()`and d.section = ${section}` : db()``}
+        ${like ? db()`and (d.title ilike ${like} or d.code ilike ${like} or u.nick ilike ${like})` : db()``}
+      order by d.created_at desc
+      limit 100`,
+    db()<{ section: string; n: number }[]>`select section, count(*)::int as n from documents where server = ${server} group by section`,
+  ]);
+  return {
+    rows: rows.map((r) => ({
+      code: r.code, title: r.title, created: fmtDayTime(r.created_at), author: r.nick, section: r.section,
+      status: r.revoked_at ? 'revoked' : r.executed_at ? 'executed' : 'active',
+    })),
+    counts: Object.fromEntries(counts.map((c) => [c.section, c.n])),
+  };
+}
+
+export type MyDoc = { code: string; title: string; created: string; revoked: boolean; executed: boolean; server: string | null; data: unknown; signature: string | null };
 
 export async function getMyDocuments(userId: number): Promise<MyDoc[]> {
-  const rows = await db()<{ code: string; title: string; created_at: Date; revoked_at: Date | null; data: unknown; signature: string | null }[]>`
-    select code, title, created_at, revoked_at, data, signature
+  const rows = await db()<{ code: string; title: string; created_at: Date; revoked_at: Date | null; executed_at: Date | null; server: string | null; data: unknown; signature: string | null }[]>`
+    select code, title, created_at, revoked_at, executed_at, server, data, signature
     from documents where author_id = ${userId}
     order by created_at desc
     limit 30`;
-  return rows.map((r) => ({ code: r.code, title: r.title, created: fmtDayTime(r.created_at), revoked: !!r.revoked_at, data: r.data, signature: r.signature }));
+  return rows.map((r) => ({
+    code: r.code, title: r.title, created: fmtDayTime(r.created_at), revoked: !!r.revoked_at, executed: !!r.executed_at,
+    server: r.server, data: r.data, signature: r.signature,
+  }));
+}
+
+// ───────── Администрация (уровни админки сайта) ─────────
+
+export type StaffPerson = { id: number; nick: string; level: number; avatar: string | null; frame: Frame };
+
+export async function getAdmins(): Promise<StaffPerson[]> {
+  const rows = await db()<{ id: number; nick: string; staff_level: number; avatar_path: string | null; frame: string | null }[]>`
+    select id, nick, staff_level, avatar_path, frame from users
+    where staff_level > 0 and banned_at is null
+    order by staff_level desc, lower(nick)`;
+  return rows.map((r) => ({
+    id: Number(r.id), nick: r.nick, level: r.staff_level,
+    avatar: r.avatar_path ? imageUrl(r.avatar_path) : null, frame: isFrame(r.frame) ? r.frame : 'silver',
+  }));
 }

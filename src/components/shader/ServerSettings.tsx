@@ -15,7 +15,7 @@ import { channelIcon, useServer } from './ServerApp';
 type Can = { server: boolean; roles: boolean; channels: boolean; moderate: boolean; ban: boolean };
 type BanRow = { userId: number; nick: string; reason: string; by: string | null; at: string };
 type Props = {
-  serverId: number; ownerId: number | null; name: string; about: string; can: Can; base: number; top: number; isOwner: boolean; meId: number;
+  serverId: number; ownerId: number | null; name: string; about: string; icon: string | null; can: Can; base: number; top: number; isOwner: boolean; meId: number;
   roles: ShRole[]; channels: ShChannel[]; members: ShMember[]; bans: BanRow[];
 };
 type Tab = 'overview' | 'roles' | 'channels' | 'members' | 'bans';
@@ -69,9 +69,29 @@ export function ServerSettings(props: Props) {
 
 type Sub = Props & { pending: boolean; run: (fn: () => Promise<Result>, okText?: string) => void; mayRole?: (r: ShRole) => boolean };
 
-function Overview({ serverId, name, about, pending, run }: Sub) {
+function Overview({ serverId, name, about, icon, pending, run }: Sub) {
+  const [preview, setPreview] = useState<string | null>(icon);
+  const [clear, setClear] = useState(false);
   return (
     <form className="sh-form sh-card" action={(f) => run(() => shSaveServer(serverId, f))}>
+      <div className="sh-iconpick">
+        <span className="sh-iconpick__img" aria-hidden="true">
+          {preview && !clear ? <img src={preview} alt="" width={88} height={88} /> : <b>{name.slice(0, 1)}</b>}
+        </span>
+        <span className="sh-iconpick__body">
+          <b>Аватарка сервера</b>
+          <span className="sh-muted">Видна на главной и в списке серверов. PNG, JPG или WebP до 2 МБ.</span>
+          <span className="sh-iconpick__btns">
+            <label className="btn btn--ghost btn--sm">
+              Выбрать картинку
+              <input type="file" name="icon" accept="image/png,image/jpeg,image/webp,image/gif" hidden
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPreview(URL.createObjectURL(f)); setClear(false); } }} />
+            </label>
+            {preview && !clear && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setClear(true)}>Убрать</button>}
+          </span>
+          {clear && <input type="hidden" name="iconClear" value="1" />}
+        </span>
+      </div>
       <label className="field"><span className="field__label">Название сервера</span><input className="input" name="name" defaultValue={name} minLength={2} maxLength={40} required /></label>
       <label className="field"><span className="field__label">Описание</span><textarea className="textarea" name="about" defaultValue={about} maxLength={300} rows={3} /></label>
       <div className="sh-form__actions"><button className="btn btn--accent btn--sm" disabled={pending}><Save size={16} /> Сохранить</button></div>

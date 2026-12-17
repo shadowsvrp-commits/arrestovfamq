@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { db } from '@/lib/db';
 import { buildDoc, CODE_ALPHABET, docTitle, draftValues, missing, normCode, sanitizeDraft } from '@/lib/docs';
 import { memberOrNull } from '@/lib/guard';
+import { isLawServer } from '@/lib/laws-meta';
 import { hit, minutesText, retryAfter } from '@/lib/rate-limit';
 import { can } from '@/lib/staff';
 
@@ -30,10 +31,11 @@ async function cleanSignature(v: unknown): Promise<string | null> {
   }
 }
 
-/** Внести документ в реестр. Документ должен быть заполнен целиком. */
-export async function registerDocument(input: unknown, signature: unknown): Promise<Result> {
+/** Внести документ в реестр сервера Majestic. Раздел (суд, прокуратура…) — по ведомству на бланке. */
+export async function registerDocument(input: unknown, signature: unknown, server: unknown): Promise<Result> {
   const me = await memberOrNull();
   if (!me) return { ok: false, error: 'Войдите и подтвердите почту, чтобы вести реестр' };
+  if (!isLawServer(server)) return { ok: false, error: 'Выберите сервер Majestic' };
   const draft = sanitizeDraft(input);
   if (!draft) return { ok: false, error: 'Неверные данные документа' };
   const values = draftValues(draft);
@@ -55,13 +57,13 @@ export async function registerDocument(input: unknown, signature: unknown): Prom
   for (let attempt = 0; attempt < 4; attempt++) {
     const code = newCode();
     const rows = await db()`
-      insert into documents (code, author_id, tpl, style, title, data, signature)
-      values (${code}, ${me.id}, ${draft.tpl}, ${draft.style}, ${title}, ${db().json(draft)}, ${sig})
+      insert into documents (code, author_id, tpl, style, title, data, signature, server, section)
+      values (${code}, ${me.id}, ${draft.tpl}, ${draft.style}, ${title}, ${db().json(draft)}, ${sig}, ${server}, ${doc.org})
       on conflict (code) do nothing
       returning id`;
     if (rows.length) {
       await hit(bucket);
-      revalidatePath('/laws/ogp');
+      revalidatePath('/laws/ogp', 'layout');
       return { ok: true, code };
     }
   }
@@ -89,6 +91,29 @@ export async function deleteDocument(raw: string): Promise<{ ok: boolean; error?
   if (!me || !code || !can(me.staffLevel, 'deleteContent')) return { ok: false, error: 'Нет доступа' };
   await db()`delete from documents where code = ${code}`;
   revalidatePath('/laws/ogp');
+  revalidatePath(`/d/${code}`);
+  return { ok: true };
+}
+
+/**
+ * «Исполнено»: автор документа или модератор отмечает, что постановление выполнено.
+ * Лист в реестре перерисовывается с печатью «ИСПОЛНЕНО», в реестре сервера меняется статус.
+ */
+export async function setExecuted(raw: string, done: boolean, note?: unknown): Promise<{ ok: boolean; error?: string }> {
+  const me = await memberOrNull();
+  const code = normCode(raw);
+  if (!me || !code) return { ok: false, error: 'Нет доступа' };
+  const [d] = await db()<{ author_id: number | null; revoked_at: Date | null }[]>`select author_id, revoked_at from documents where code = ${code}`;
+  if (!d) return { ok: false, error: 'Документ не найден' };
+  if (Number(d.author_id) !== me.id && !can(me.staffLevel, 'deleteContent')) return { ok: false, error: 'Отметить может только автор или модератор' };
+  if (d.revoked_at) return { ok: false, error: 'Документ отозван' };
+  const text = typeof note === 'string' ? note.trim().replace(/\s+/g, ' ').slice(0, 300) : '';
+  if (done) {
+    await db()`update documents set executed_at = now(), executed_by = ${me.id}, executed_note = ${text || null} where code = ${code}`;
+  } else {
+    await db()`update documents set executed_at = null, executed_by = null, executed_note = null where code = ${code}`;
+  }
+  revalidatePath('/laws/ogp', 'layout');
   revalidatePath(`/d/${code}`);
   return { ok: true };
 }
