@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope, Oswald, Unbounded } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
-import { appHasViews, appMode, PHONE_COOKIE } from '@/lib/config';
+import { appHasViews, appMode, isAndroidApp, PHONE_COOKIE } from '@/lib/config';
 import { DENSITY_COOKIE, densityOf, FX_COOKIE, fxOf, TEXT_COOKIE, textOf } from '@/lib/prefs';
 import { THEME_COOKIE, themeOf } from '@/lib/theme';
 import './globals.css';
@@ -62,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       // Метку data-standalone ставит скрипт запуска с телефона до того, как страница оживёт.
       suppressHydrationWarning
     >
-      {mode === 'phone' && (
+      {mode === 'phone' && !isAndroidApp(ua) && (
         <head>
           <script dangerouslySetInnerHTML={{ __html: PHONE_GUARD }} />
         </head>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Download, Share, Smartphone, SquarePlus, X } from 'lucide-react';
+import { Check, Download, Share, ShieldCheck, Smartphone, SquarePlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 type OS = 'ios' | 'android' | null;
@@ -13,13 +13,13 @@ declare global {
 
 /**
  * Кнопки на главной сайта. Компьютер — «Скачать для Windows» и QR-код для телефона.
- * Android — системная установка (если браузер её предлагает) или подсказка, где пункт в меню.
+ * Android — файл приложения SHADER.apk; запасной путь — значок на экран «Домой» (системная установка или подсказка).
  * iPhone и iPad — три шага в Safari: «Поделиться» → «На экран „Домой“» → «Добавить».
  */
-export function LandingCta({ os: serverOS, winUrl, qr, host }: { os: OS; winUrl: string; qr: boolean[][]; host: string }) {
+export function LandingCta({ os: serverOS, winUrl, apkUrl, qr, host }: { os: OS; winUrl: string; apkUrl: string; qr: boolean[][]; host: string }) {
   const [os, setOS] = useState<OS>(serverOS);
   const [bip, setBip] = useState<Bip | null>(null);
-  const [sheet, setSheet] = useState<'ios' | 'android' | 'qr' | null>(null);
+  const [sheet, setSheet] = useState<'ios' | 'android' | 'apk' | 'qr' | null>(null);
   const [done, setDone] = useState(false);
   const [ipad, setIpad] = useState(false);
   const dlg = useRef<HTMLDialogElement>(null);
@@ -76,13 +76,18 @@ export function LandingCta({ os: serverOS, winUrl, qr, host }: { os: OS; winUrl:
   return (
     <div className="land__cta">
       {os === 'android' && (
-        done ? (
-          <p className="land__done" role="status"><Check size={20} aria-hidden="true" /> SHADER на экране «Домой» — откройте его оттуда</p>
-        ) : (
-          <button type="button" className="land__btn" onClick={installAndroid}>
-            <Smartphone size={20} aria-hidden="true" /> Установить на телефон
-          </button>
-        )
+        <>
+          <a className="land__btn" href={apkUrl} rel="noopener noreferrer" onClick={() => setSheet('apk')}>
+            <Download size={20} aria-hidden="true" /> Скачать для Android
+          </a>
+          {done ? (
+            <p className="land__done" role="status"><Check size={20} aria-hidden="true" /> SHADER на экране «Домой» — откройте его оттуда</p>
+          ) : (
+            <button type="button" className="land__alt" onClick={installAndroid}>
+              или значок на экран «Домой» без установки
+            </button>
+          )}
+        </>
       )}
       {os === 'ios' && (
         <button type="button" className="land__btn" onClick={() => setSheet('ios')}>
@@ -98,7 +103,11 @@ export function LandingCta({ os: serverOS, winUrl, qr, host }: { os: OS; winUrl:
         </div>
       )}
       <p className="land__note">
-        {os ? 'Бесплатно · без магазина приложений · значок на экране «Домой»' : 'Windows 10 и 11 · Android и iPhone · бесплатно'}
+        {os === 'android'
+          ? 'Файл SHADER.apk · Android 7 и новее · бесплатно'
+          : os
+            ? 'Бесплатно · без магазина приложений · значок на экране «Домой»'
+            : 'Windows 10 и 11 · Android и iPhone · бесплатно'}
       </p>
 
       <dialog
@@ -134,13 +143,27 @@ export function LandingCta({ os: serverOS, winUrl, qr, host }: { os: OS; winUrl:
               <p className="land__hint">Пункта нет — значит, SHADER уже установлен или браузер этого не умеет: откройте {host} в Chrome.</p>
             </>
           )}
+          {sheet === 'apk' && (
+            <>
+              <h2 id="land-sheet-title">Установка SHADER</h2>
+              <ol className="land__steps">
+                <li><span className="land__ico"><Download size={18} aria-hidden="true" /></span> Дождитесь загрузки SHADER.apk и откройте файл — из шторки уведомлений или «Загрузок»</li>
+                <li><span className="land__ico"><ShieldCheck size={18} aria-hidden="true" /></span> Если Android спросит — разрешите установку из этого браузера и вернитесь назад</li>
+                <li><span className="land__ico"><Check size={18} aria-hidden="true" /></span> Нажмите «Установить» и откройте SHADER</li>
+              </ol>
+              <p className="land__hint">Браузер и Play Защита предупреждают о любом приложении не из Google Play — это обычная проверка. Новые версии SHADER предложит установить само.</p>
+              <a className="land__btn land__btn--ghost" href={apkUrl} rel="noopener noreferrer">
+                <Download size={18} aria-hidden="true" /> Скачать ещё раз
+              </a>
+            </>
+          )}
           {sheet === 'qr' && (
             <>
               <h2 id="land-sheet-title">SHADER на телефон</h2>
-              <p className="land__hint">Наведите камеру телефона на код — откроется эта страница. Там нажмите «Установить на телефон».</p>
+              <p className="land__hint">Наведите камеру телефона на код — откроется эта страница. На Android там будет «Скачать для Android», на iPhone — «Установить на iPhone».</p>
               <Qr data={qr} />
               <p className="land__hint land__hint--host">{host}</p>
-              <p className="land__hint">Android и iPhone · значок на экране «Домой» · без магазина приложений</p>
+              <p className="land__hint">Android — приложение SHADER · iPhone — значок на экране «Домой» · бесплатно</p>
             </>
           )}
         </div>

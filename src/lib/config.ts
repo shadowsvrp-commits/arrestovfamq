@@ -27,9 +27,18 @@ export const isAppUA = (ua: string) => APP_UA.test(ua);
 export const PHONE_COOKIE = 'sh_phone';
 export const isPhoneApp = (cookie: string | undefined) => cookie === '1';
 
-/** Вид приложения: 'desktop' — SHADER для Windows, 'phone' — с экрана «Домой», null — обычный браузер. */
+/**
+ * SHADER для Android — отдельное приложение (файл SHADER.apk из Releases), пишет в User-Agent ShaderAndroid/<версия>.
+ * Это тоже выбор вида, а не защита.
+ */
+const ANDROID_UA = /ShaderAndroid\/\d+\.\d+\.\d+/;
+export const isAndroidApp = (ua: string) => ANDROID_UA.test(ua);
+export const ANDROID_APK_URL = 'https://github.com/shadowsvrp-commits/arrestov/releases/download/android/SHADER.apk';
+
+/** Вид приложения: 'desktop' — SHADER для Windows, 'phone' — на телефоне (приложение для Android или значок на экране «Домой»), null — обычный браузер. */
 export function appMode(ua: string, phoneCookie: string | undefined): 'desktop' | 'phone' | null {
   if (isAppUA(ua)) return 'desktop';
+  if (isAndroidApp(ua)) return 'phone';
   return isPhoneApp(phoneCookie) ? 'phone' : null;
 }
 

@@ -72,6 +72,13 @@ button.land__btn { cursor: pointer; font-family: inherit; }
   background: rgba(17, 17, 19, .6); color: var(--text); border-color: rgba(255, 255, 255, .16);
   box-shadow: 0 14px 40px rgba(0, 0, 0, .45); backdrop-filter: blur(10px);
 }
+.land__alt {
+  background: none; border: 0; padding: 6px 10px; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.land__alt:hover { color: var(--text); }
+.land__alt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+.land__sheet .land__btn { align-self: center; height: 50px; font-size: 16px; }
 .land__done {
   margin: 0; display: inline-flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 24px; border-radius: 999px;
   background: rgba(61, 220, 151, .1); border: 1px solid rgba(61, 220, 151, .35); color: var(--ok, #3ddc97); font-weight: 800;

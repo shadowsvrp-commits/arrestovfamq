@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { encode } from 'uqr';
 import { LandingCta } from '@/components/LandingCta';
-import { isAppUA, phoneOS } from '@/lib/config';
+import { ANDROID_APK_URL, isAndroidApp, isAppUA, phoneOS } from '@/lib/config';
 import { siteOrigin } from '@/lib/discord';
 import { getLauncherUrl } from '@/lib/settings';
 import './landing.css';
@@ -27,7 +27,7 @@ addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__s
 /** Сайт в браузере — только описание, «Скачать для Windows» и установка на телефон. Всё остальное — в приложении SHADER. */
 export default async function Landing() {
   const ua = (await headers()).get('user-agent') ?? '';
-  if (isAppUA(ua)) redirect('/shader');
+  if (isAppUA(ua) || isAndroidApp(ua)) redirect('/shader');
   const [url, origin] = await Promise.all([getLauncherUrl(), siteOrigin()]);
   const qr = encode(origin, { ecc: 'M', border: 0 }).data;
   return (
@@ -41,7 +41,7 @@ export default async function Landing() {
         <p className="land__lead">
           Одно приложение для своих: серверы с ролями и голосовыми каналами, документы, памятка по законам и состав.
         </p>
-        <LandingCta os={phoneOS(ua)} winUrl={url} qr={qr} host={new URL(origin).host} />
+        <LandingCta os={phoneOS(ua)} winUrl={url} apkUrl={ANDROID_APK_URL} qr={qr} host={new URL(origin).host} />
       </section>
       <ul className="land__features" aria-label="Что внутри">
         {FEATURES.map(({ Icon, title, text }) => (
