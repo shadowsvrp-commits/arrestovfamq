@@ -57,6 +57,9 @@ try {
   const w = await call('GET', '/api/galaxy/worlds');
   assert.deepEqual(w.worlds.map((x) => x.id), ['aurora', 'vega']);
   assert.equal(w.worlds[0].mine, null);
+  assert.equal(typeof w.worlds[0].load, 'number');
+  assert.equal(w.worlds[0].joinable, true);
+  assert.ok(w.worlds[0].capacity > 0);
   const m = await call('GET', '/api/galaxy/map');
   assert.ok(m.map.nodes.length >= 8);
 
@@ -64,13 +67,28 @@ try {
   assert.equal((await call('POST', '/api/galaxy/characters', { world: 'aurora', name: '<x>', origin: 'pilot', hue: 10 })).ok, false);
   assert.equal((await call('POST', '/api/galaxy/characters', { world: 'aurora', name: 'Нова', origin: 'wizard', hue: 10 })).ok, false);
   assert.equal((await call('POST', '/api/galaxy/characters', { world: 'mars', name: 'Нова', origin: 'pilot', hue: 10 })).http, 404);
-  const created = await call('POST', '/api/galaxy/characters', { world: 'aurora', name: 'Нова Тест', origin: 'miner', hue: 120 });
+  assert.equal((await call('POST', '/api/galaxy/characters', { world: 'aurora', name: 'Нова', origin: 'pilot', hue: 10, look: 'robot' })).ok, false);
+  assert.equal((await call('POST', '/api/galaxy/characters', { world: 'aurora', name: 'Нова', origin: 'pilot', hue: 10, look: { hair: '<script>' } })).ok, false);
+  const LOOK = { v: 2, model: 'human', human: { hair: { cut: 'classic', length: 0.5 } }, skin: '#ffffff', gear: { glow: '#22e4ff' } };
+  const created = await call('POST', '/api/galaxy/characters', { world: 'aurora', name: 'Нова Тест', origin: 'miner', hue: 120, look: LOOK });
   assert.equal(created.ok, true, created.error);
+  assert.deepEqual(created.pilot.look, LOOK);
+  assert.equal(created.pilot.hue, 120);
   assert.equal(created.pilot.location, 'iris-port');
   assert.equal(created.pilot.credits, 500);
   const dup = await call('POST', '/api/galaxy/characters', { world: 'aurora', name: 'Другой', origin: 'miner', hue: 1 });
   assert.equal(dup.http, 409);
   assert.equal((await call('GET', '/api/galaxy/worlds')).worlds[0].mine.name, 'Нова Тест');
+  step('внешность: облик и цвет меняются, прогресс — нет');
+  const looked = await call('PATCH', '/api/galaxy/characters', { world: 'aurora', look: { ...LOOK, skin: '#d6a47e' }, hue: 300 });
+  assert.equal(looked.ok, true, looked.error);
+  assert.equal(looked.pilot.look.skin, '#d6a47e');
+  assert.equal(looked.pilot.hue, 300);
+  assert.equal(looked.pilot.credits, 500);
+  assert.equal((await call('PATCH', '/api/galaxy/characters', { world: 'aurora', look: 'x' })).ok, false);
+  assert.equal((await call('PATCH', '/api/galaxy/characters', { world: 'aurora', look: { a: 'x'.repeat(7000) } })).ok, false);
+  assert.equal((await call('PATCH', '/api/galaxy/characters', { world: 'aurora', hue: 10 })).pilot.look.skin, '#d6a47e');
+  assert.equal((await call('PATCH', '/api/galaxy/characters', { world: 'vega', look: LOOK })).code, 'nochar');
   // Во втором мире — отдельный пилот, своё развитие.
   assert.equal((await call('GET', '/api/galaxy/state?world=vega')).code, 'nochar');
 

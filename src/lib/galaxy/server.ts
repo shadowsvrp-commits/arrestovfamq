@@ -5,9 +5,12 @@ import { db } from '../db';
 import {
   act,
   charView,
+  cleanHue,
   cleanName,
   dayKey,
   isItem,
+  cleanLook,
+  isLookInput,
   isOrigin,
   NAME_RE,
   newChar,
@@ -192,9 +195,15 @@ export type WorldInfo = {
   name: string;
   region: string;
   status: 'open' | 'closed';
+  /** Пилоты, заходившие в мир за 10 минут. */
   online: number;
+  /** Всего пилотов в мире и сколько он вмещает; load — заполненность, %. */
   pilots: number;
+  capacity: number;
+  load: number;
   full: boolean;
+  /** Можно ли войти: мир открыт, и в нём есть свой пилот или свободное место. */
+  joinable: boolean;
   mine: { name: string; level: number; location: string } | null;
 };
 
@@ -207,16 +216,22 @@ export async function worldsFor(userId: number): Promise<WorldInfo[]> {
     from galaxy_worlds w
     left join galaxy_characters me on me.world_id = w.id and me.user_id = ${userId}
     order by w.sort, w.id`;
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    region: r.region,
-    status: r.status,
-    online: r.online,
-    pilots: r.pilots,
-    full: r.pilots >= r.capacity,
-    mine: r.c_name ? { name: r.c_name, level: r.c_level ?? 1, location: r.c_loc ?? '' } : null,
-  }));
+  return rows.map((r) => {
+    const full = r.pilots >= r.capacity;
+    return {
+      id: r.id,
+      name: r.name,
+      region: r.region,
+      status: r.status,
+      online: r.online,
+      pilots: r.pilots,
+      capacity: r.capacity,
+      load: Math.min(100, Math.round((r.pilots / Math.max(1, r.capacity)) * 100)),
+      full,
+      joinable: r.status === 'open' && (!!r.c_name || !full),
+      mine: r.c_name ? { name: r.c_name, level: r.c_level ?? 1, location: r.c_loc ?? '' } : null,
+    };
+  });
 }
 
 async function openWorld(tx: Tx | ReturnType<typeof db>, world: string) {
@@ -235,6 +250,7 @@ type CharRow = {
   name: string;
   origin: Origin;
   hue: number;
+  look: unknown;
   level: number;
   xp: number;
   credits: number;
@@ -269,6 +285,7 @@ async function loadChar(tx: Tx, userId: number, world: string, now: number): Pro
     name: r.name,
     origin: r.origin,
     hue: r.hue,
+    look: cleanLook(r.look),
     level: r.level,
     xp: r.xp,
     credits: Number(r.credits),
@@ -329,22 +346,24 @@ async function fullView(tx: Tx, c: Char, now: number, events: GxEvent[]) {
   return { world: w, pilot: charView(c, now), nearby: await nearby(tx, c), events };
 }
 
-export type CreateInput = { world: string; name: string; origin: string; hue: number };
+export type CreateInput = { world: string; name: string; origin: string; hue: number; look?: unknown };
 
 export async function createChar(userId: number, input: CreateInput) {
   const name = cleanName(input.name);
   if (!NAME_RE.test(name)) throw new GxError('Имя пилота: 3–16 знаков — буквы, цифры, пробел, _ или -');
   if (!isOrigin(input.origin)) throw new GxError('Выберите происхождение пилота');
-  const hue = Number.isFinite(input.hue) ? Math.round(input.hue) : 200;
+  if (input.look !== undefined && !isLookInput(input.look)) throw new GxError('Неверная внешность пилота');
+  const look = cleanLook(input.look);
+  const hue = cleanHue(input.hue);
   return db().begin(async (tx) => {
     const w = await openWorld(tx, input.world);
     const [{ n }] = await tx<{ n: number }[]>`select count(*)::int as n from galaxy_characters where world_id = ${w.id}`;
     if (n >= w.capacity) throw new GxError(`Мир «${w.name}» заполнен — выберите другой`, 409, 'full');
-    const c = newChar(w.id, name, input.origin as Origin, hue);
+    const c = newChar(w.id, name, input.origin as Origin, hue, look);
     try {
       await tx`
-        insert into galaxy_characters (user_id, world_id, name, origin, hue, credits, location)
-        values (${userId}, ${w.id}, ${c.name}, ${c.origin}, ${c.hue}, ${c.credits}, ${c.location})`;
+        insert into galaxy_characters (user_id, world_id, name, origin, hue, look, credits, location)
+        values (${userId}, ${w.id}, ${c.name}, ${c.origin}, ${c.hue}, ${c.look === null ? null : tx.json(c.look as never)}, ${c.credits}, ${c.location})`;
     } catch (e) {
       const err = e as { code?: string; constraint_name?: string };
       if (err.code === '23505') {
@@ -355,6 +374,22 @@ export async function createChar(userId: number, input: CreateInput) {
     const now = Date.now();
     const loaded = (await loadChar(tx, userId, w.id, now))!;
     return fullView(tx, loaded, now, [{ t: 'welcome', text: `Пилот ${c.name} прибыл на ${nodeById(c.location)?.name}` }]);
+  });
+}
+
+/** Внешность пилота и цвет. На правила мира не влияет, поэтому меняется свободно (имя и прогресс — нет). */
+export async function updateLook(userId: number, world: string, input: { look?: unknown; hue?: unknown }) {
+  if (input.look !== undefined && !isLookInput(input.look)) throw new GxError('Неверная внешность пилота');
+  const look = input.look === undefined ? undefined : cleanLook(input.look);
+  return db().begin(async (tx) => {
+    await openWorld(tx, world);
+    const [r] = await tx<{ id: number }[]>`select id from galaxy_characters where user_id = ${userId} and world_id = ${world} for update`;
+    if (!r) throw new GxError('В этом мире у вас ещё нет пилота', 404, 'nochar');
+    if (look !== undefined) await tx`update galaxy_characters set look = ${look === null ? null : tx.json(look as never)} where id = ${r.id}`;
+    if (input.hue !== undefined) await tx`update galaxy_characters set hue = ${cleanHue(input.hue)} where id = ${r.id}`;
+    const now = Date.now();
+    const c = (await loadChar(tx, userId, world, now))!;
+    return fullView(tx, c, now, []);
   });
 }
 

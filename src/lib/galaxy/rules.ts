@@ -124,6 +124,57 @@ export const ORIGINS = {
 export type Origin = keyof typeof ORIGINS;
 export const isOrigin = (x: unknown): x is Origin => typeof x === 'string' && Object.hasOwn(ORIGINS, x);
 
+/**
+ * Внешность онлайн-персонажа (3D-редактор игры). Только вид — на правила мира не влияет.
+ * Сервер проверяет форму и размер (вложенность, ключи, строки, числа); к допустимым значениям
+ * её приводит сама игра при показе (у других игроков тоже). null — внешность по умолчанию.
+ */
+export type Look = Record<string, unknown>;
+export const LOOK_MAX = 6000;
+const LOOK_KEY = /^[A-Za-z0-9:|_-]{1,40}$/;
+const LOOK_STR = /^[#A-Za-z0-9 :|_.+-]{0,40}$/;
+export function cleanLook(raw: unknown): Look | null {
+  if (raw === null || raw === undefined) return null;
+  const walk = (v: unknown, depth: number): unknown => {
+    if (typeof v === 'number') return Number.isFinite(v) ? Math.max(-1000, Math.min(1000, Math.round(v * 1000) / 1000)) : 0;
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'string') {
+      if (!LOOK_STR.test(v)) throw new Error('str');
+      return v;
+    }
+    if (depth >= 5) throw new Error('deep');
+    if (Array.isArray(v)) {
+      if (v.length > 8) throw new Error('arr');
+      return v.map((x) => walk(x, depth + 1));
+    }
+    if (v && typeof v === 'object') {
+      const keys = Object.keys(v);
+      if (keys.length > 60) throw new Error('keys');
+      const out: Look = {};
+      for (const k of keys) {
+        if (!LOOK_KEY.test(k)) throw new Error('key');
+        out[k] = walk((v as Look)[k], depth + 1);
+      }
+      return out;
+    }
+    throw new Error('type');
+  };
+  let out: unknown;
+  try {
+    out = walk(raw, 0);
+  } catch {
+    return null;
+  }
+  if (!out || typeof out !== 'object' || Array.isArray(out) || JSON.stringify(out).length > LOOK_MAX) return null;
+  return out as Look;
+}
+/** Пришло ли что-то похожее на внешность (иначе — ошибка запроса, а не тихий сброс). */
+export const isLookInput = (raw: unknown) => raw === null || cleanLook(raw) !== null;
+export const cleanHue = (h: unknown) => {
+  const n = Math.round(Number(h));
+  return Number.isFinite(n) ? ((n % 360) + 360) % 360 : 200;
+};
+
 export type Module = 'hold' | 'drill' | 'engine';
 export const MODULES: Record<Module, { name: string; about: string }> = {
   hold: { name: 'Трюм', about: 'Сколько груза помещается в корабль.' },
@@ -173,6 +224,7 @@ export type Char = {
   name: string;
   origin: Origin;
   hue: number;
+  look: Look | null;
   level: number;
   xp: number;
   credits: number;
@@ -479,9 +531,9 @@ export function act(c0: Char, a: Action, now: number, seed: number): ActResult {
 }
 
 /** Новый пилот. Имя и происхождение уже проверены вызывающим. */
-export function newChar(world: string, name: string, origin: Origin, hue: number): Omit<Char, 'id'> {
+export function newChar(world: string, name: string, origin: Origin, hue: number, look: Look | null = null): Omit<Char, 'id'> {
   return {
-    world, name, origin, hue: Math.max(0, Math.min(359, Math.round(hue))) || 0,
+    world, name, origin, hue: Math.max(0, Math.min(359, Math.round(hue))) || 0, look,
     level: 1, xp: 0, credits: START_CREDITS, location: START_NODE,
     hold: 1, drill: 1, engine: 1, job: null, cargo: {}, missions: [], stats: {},
   };
@@ -523,6 +575,7 @@ export function charView(c: Char, now: number) {
     name: c.name,
     origin: c.origin,
     hue: c.hue,
+    look: c.look,
     level: c.level,
     xp: c.xp,
     xpNeed: xpNeed(c.level),

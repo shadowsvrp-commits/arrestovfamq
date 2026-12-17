@@ -190,3 +190,16 @@ test('вид для клиента: маршруты с временем, цен
   assert.equal(m.nodes.length, R.NODES.length);
   assert.ok(m.nodes.every((n) => !('market' in n)));
 });
+
+test('внешность пилота: форма и размер проверяются, остальное приводит игра', () => {
+  const look = { v: 2, model: 'human', human: { face: { mix: [0.333, 0.333, 0.334], detail: { 'nose-scale-horiz:decr|incr': 0.2 } } }, skin: '#ffffff' };
+  assert.deepEqual(R.cleanLook(look), look);
+  assert.equal(R.cleanLook(null), null);
+  assert.equal(R.isLookInput(null), true);
+  assert.equal(R.cleanLook({ x: 1 / 3 }).x, 0.333);
+  assert.equal(R.cleanLook({ x: 1e9 }).x, 1000);
+  for (const bad of ['twist', [1, 2], 5, { s: '<b>' }, { s: 'Привет' }, { 'a b': 1 }, { a: { b: { c: { d: { e: { f: 1 } } } } } }, { a: Array(9).fill(0) }, { a: 'x'.repeat(41) }])
+    assert.equal(R.isLookInput(bad), false, JSON.stringify(bad));
+  assert.equal(R.isLookInput(Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['k' + i, 1]))), false);
+  assert.equal(R.isLookInput(Object.fromEntries(Array.from({ length: 50 }, (_, i) => ['k' + i, Array(8).fill('x'.repeat(40))]))), false);
+});
