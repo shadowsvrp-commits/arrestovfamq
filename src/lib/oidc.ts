@@ -84,6 +84,34 @@ export const ANDROID_BUILD = {
   events: ['push', 'workflow_dispatch'],
 } as const;
 
+/**
+ * Кто выкладывает выпуски PHANTOM CARDS в магазин SHADER: только release.yml из ветки main
+ * закрытого репозитория игры, на серверах GitHub.
+ */
+export const GAME_BUILD = {
+  audience: 'shader-game-release',
+  repository: 'shadowsvrp-commits/phantom-cards',
+  repositoryId: '1500496706',
+  ownerId: '300860355',
+  workflowRef: 'shadowsvrp-commits/phantom-cards/.github/workflows/release.yml@refs/heads/main',
+  ref: 'refs/heads/main',
+  events: ['push', 'workflow_dispatch'],
+} as const;
+
+type BuildPolicy = { repository: string; repositoryId: string; ownerId: string; workflowRef: string; ref: string; events: readonly string[] };
+
+export function buildAllowed(c: Claims, b: BuildPolicy): boolean {
+  return (
+    c.repository === b.repository &&
+    String(c.repository_id) === b.repositoryId &&
+    String(c.repository_owner_id) === b.ownerId &&
+    c.ref === b.ref &&
+    c.workflow_ref === b.workflowRef &&
+    (b.events as readonly unknown[]).includes(c.event_name) &&
+    c.runner_environment === 'github-hosted'
+  );
+}
+
 export function androidBuildAllowed(c: Claims): boolean {
   const b = ANDROID_BUILD;
   return (

@@ -111,6 +111,28 @@ export async function pollLink(secret: string): Promise<PollResult> {
   });
 }
 
+/**
+ * Вход из лаунчера: игрок уже вошёл в SHADER, поэтому код не нужен. Сайт сразу создаёт подтверждённый вход
+ * и отдаёт лаунчеру одноразовый секрет на 3 минуты; лаунчер передаёт его игре при запуске,
+ * игра меняет его на свой ключ (тот же /api/galaxy/link/poll).
+ */
+export async function launcherLink(userId: number, device: string): Promise<{ secret: string; expiresIn: number }> {
+  const secret = randomBytes(32).toString('base64url');
+  await db()`delete from game_links where expires_at < now() - interval '1 day'`;
+  for (let i = 0; i < 5; i++) {
+    const code = Array.from({ length: 8 }, () => CODE_ABC[randomInt(CODE_ABC.length)]).join('');
+    try {
+      await db()`
+        insert into game_links (user_code, secret_hash, device, user_id, status, via, expires_at)
+        values (${code}, ${sha256(secret)}, ${device}, ${userId}, 'approved', 'launcher', now() + interval '3 minutes')`;
+      return { secret, expiresIn: 180 };
+    } catch (e) {
+      if ((e as { code?: string }).code !== '23505') throw e;
+    }
+  }
+  throw new GxError('Не удалось подготовить вход, попробуйте ещё раз', 503, 'busy');
+}
+
 export type PendingLink = { device: string; minutesLeft: number };
 
 /** Что за код: для экрана подтверждения в SHADER. */
@@ -133,14 +155,14 @@ export async function answerLink(userId: number, code: string, allow: boolean): 
 
 // ───────── Ключи игры ─────────
 
-export type GameUser = { userId: number; nick: string; tokenId: number };
+export type GameUser = { userId: number; nick: string; tokenId: number; staffLevel: number };
 
 /** Кто пришёл: по ключу из заголовка Authorization. Срок ключа продлевается сам. */
 export async function gameUser(req: Request): Promise<GameUser> {
   const m = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.get('authorization') ?? '');
   if (!m) throw new GxError('Войдите в Галактику через SHADER', 401, 'auth');
-  const [r] = await db()<{ id: number; user_id: number; nick: string; banned: boolean; stale: boolean }[]>`
-    select t.id, t.user_id, u.nick, u.banned_at is not null as banned, t.last_used_at < now() - interval '1 hour' as stale
+  const [r] = await db()<{ id: number; user_id: number; nick: string; staff_level: number; banned: boolean; stale: boolean }[]>`
+    select t.id, t.user_id, u.nick, u.staff_level, u.banned_at is not null as banned, t.last_used_at < now() - interval '1 hour' as stale
     from game_tokens t join users u on u.id = t.user_id
     where t.token_hash = ${sha256(m[1]!)} and t.expires_at > now()`;
   if (!r) throw new GxError('Вход устарел или был отозван в SHADER — войдите заново', 401, 'auth');
@@ -148,7 +170,7 @@ export async function gameUser(req: Request): Promise<GameUser> {
   if (r.stale) {
     await db()`update game_tokens set last_used_at = now(), expires_at = now() + make_interval(days => ${TOKEN_DAYS}) where id = ${r.id}`;
   }
-  return { userId: r.user_id, nick: r.nick, tokenId: r.id };
+  return { userId: r.user_id, nick: r.nick, tokenId: r.id, staffLevel: r.staff_level };
 }
 
 export async function revokeToken(tokenId: number, userId: number): Promise<boolean> {

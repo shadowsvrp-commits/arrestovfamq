@@ -1,13 +1,15 @@
 import { route } from '@/lib/galaxy/http';
 import { gameUser, revokeToken } from '@/lib/galaxy/server';
+import { accessTo, gameById } from '@/lib/games';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Кто вошёл. */
+/** Кто вошёл и есть ли у него доступ к игре (закрытый тест — администрация SHADER 5+). */
 export const GET = route(async (req) => {
   const u = await gameUser(req);
-  return { ok: true, nick: u.nick };
+  const access = accessTo(gameById('phantom-cards')!, u);
+  return { ok: true, nick: u.nick, access, tester: access === 'test' };
 });
 
 /** Выйти из Галактики на этом компьютере: ключ удаляется на сервере. */

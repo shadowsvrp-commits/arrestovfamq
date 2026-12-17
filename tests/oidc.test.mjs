@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { androidBuildAllowed, ANDROID_BUILD, GITHUB_ISSUER, verifyGithubToken } from '../src/lib/oidc.ts';
+import { androidBuildAllowed, ANDROID_BUILD, buildAllowed, GAME_BUILD, GITHUB_ISSUER, verifyGithubToken } from '../src/lib/oidc.ts';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const other = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -80,4 +80,25 @@ test('ключ подписи — только сборке android.yml из mai
     { event_name: 'pull_request_target' },
     { runner_environment: 'self-hosted' },
   ]) assert.equal(androidBuildAllowed({ ...good, ...bad }), false, JSON.stringify(bad));
+});
+
+test('выпуск игры в магазин — только release.yml игры из main', () => {
+  const game = {
+    ...good,
+    aud: GAME_BUILD.audience,
+    repository: 'shadowsvrp-commits/phantom-cards',
+    repository_id: '1500496706',
+    workflow_ref: 'shadowsvrp-commits/phantom-cards/.github/workflows/release.yml@refs/heads/main',
+  };
+  assert.equal(buildAllowed(game, GAME_BUILD), true);
+  // Сборка Android не может выложить игру, и наоборот.
+  assert.equal(buildAllowed(good, GAME_BUILD), false);
+  assert.equal(androidBuildAllowed(game), false);
+  for (const bad of [
+    { repository_id: '1497516036' },
+    { workflow_ref: 'shadowsvrp-commits/phantom-cards/.github/workflows/other.yml@refs/heads/main' },
+    { ref: 'refs/heads/feature' },
+    { event_name: 'pull_request' },
+    { runner_environment: 'self-hosted' },
+  ]) assert.equal(buildAllowed({ ...game, ...bad }, GAME_BUILD), false, JSON.stringify(bad));
 });
