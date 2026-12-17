@@ -28,8 +28,10 @@ const TILES = [
 
 export default async function ShaderHome() {
   const me = await getCurrentUser();
-  const inApp = !!appMode((await headers()).get('user-agent') ?? '', (await cookies()).get(PHONE_COOKIE)?.value);
-  const apps = (await getApps()).filter((a) => !(inApp && a.kind === 'launcher'));
+  const mode = appMode((await headers()).get('user-agent') ?? '', (await cookies()).get(PHONE_COOKIE)?.value);
+  const inApp = !!mode;
+  // В приложении не показываем его же: ни лаунчер, ни «SHADER Desktop — скоро».
+  const apps = (await getApps()).filter((a) => !(inApp && a.kind === 'launcher') && !(mode === 'desktop' && a.slug === 'shader-desktop'));
 
   if (!me) {
     return (

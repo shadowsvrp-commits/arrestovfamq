@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  ChevronDown, ChevronRight, Hash, Headphones, HeadphoneOff, Lock, Menu, Mic, MicOff, PhoneOff, Settings, UserCheck, Users, Volume2, X,
+  ChevronDown, ChevronRight, Crown, Hash, Headphones, HeadphoneOff, Lock, Menu, Mic, MicOff, PhoneOff, Settings, Timer, UserCheck, Users, Volume2, X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation';
@@ -10,6 +10,7 @@ import { Avatar } from '@/components/Avatar';
 import { channelPerms, basePerms, has, P, type Overwrite } from '@/lib/shader/perms';
 import type { ShChannel, ShMember, ShMessage, ShRole } from '@/lib/shader/server';
 import { BatMark } from './Bat';
+import { MemberPop, type Anchor, type PopState } from './MemberPop';
 import { useVoice, type Signal, type VoiceState } from './useVoice';
 
 export type VoiceEntry = { channelId: number; userId: number; nick: string; avatar: string | null; muted: boolean };
@@ -36,7 +37,28 @@ type ServerCtx = {
   leaveVoice: () => void;
   toggleMute: () => void;
   toggleDeafen: () => void;
+  /** Открыть карточку участника (клик) или меню действий (правый клик) — как в Discord. */
+  openMember: (who: { userId: number; nick: string; avatar: string | null }, at: Anchor, kind: 'card' | 'menu') => void;
 };
+
+/** Обработчики клика и правого клика по нику или аватару: карточка и меню участника. */
+export function memberHandlers(open: ServerCtx['openMember'], who: { userId: number; nick: string; avatar: string | null }) {
+  const rect = (el: Element): Anchor => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  };
+  return {
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation();
+      open(who, rect(e.currentTarget), 'card');
+    },
+    onContextMenu: (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      open(who, { x: e.clientX, y: e.clientY, w: 0, h: 0 }, 'menu');
+    },
+  };
+}
 
 const Ctx = createContext<ServerCtx | null>(null);
 export function useServer(): ServerCtx {
@@ -89,6 +111,8 @@ export function ServerApp(props: Props) {
   const [drawer, setDrawer] = useState<'none' | 'channels'>('none');
   const [membersOpen, setMembersOpen] = useState(true);
   const [collapsed, setCollapsed] = useState<number[]>([]);
+  const [pop, setPop] = useState<PopState | null>(null);
+  const closePop = useCallback(() => setPop(null), []);
   const listeners = useRef(new Map<number, Set<Handlers>>());
   const currentRef = useRef(currentId);
   currentRef.current = currentId;
@@ -114,7 +138,10 @@ export function ServerApp(props: Props) {
     try { setCollapsed(JSON.parse(localStorage.getItem(COLLAPSE_KEY) ?? '[]')); } catch {}
     if (window.matchMedia('(max-width: 1100px)').matches) setMembersOpen(false);
   }, []);
-  useEffect(() => setDrawer('none'), [segment]);
+  useEffect(() => {
+    setDrawer('none');
+    setPop(null);
+  }, [segment]);
 
   // В голосе — значок 🔊 в заголовке вкладки. По нему и лаунчер показывает «В голосе», пока открыт сайт семьи.
   const inVoice = !!v.state.channelId;
@@ -214,7 +241,9 @@ export function ServerApp(props: Props) {
     leaveVoice: () => void v.leave(),
     toggleMute: v.toggleMute,
     toggleDeafen: v.toggleDeafen,
+    openMember: (who, at, kind) => setPop({ ...who, anchor: at, kind }),
   };
+  const canMention = !!current && current.kind === 'text' && has(current.perms, P.SEND) && (!me.timeoutUntil || me.isOwner);
 
   // ── дерево каналов ──
   const everyone = roles.find((r) => r.isEveryone);
@@ -248,9 +277,11 @@ export function ServerApp(props: Props) {
           <ul className="sh-ch__voice">
             {here.map((x) => (
               <li key={x.userId} data-speaking={vs.speaking.has(x.userId) && vs.channelId === c.id ? '' : undefined}>
-                <Avatar nick={x.nick} src={x.avatar} size={22} />
-                <span style={{ color: colorOf(x.userId) }}>{x.nick}</span>
-                {x.muted && <MicOff size={13} aria-label="Микрофон выключен" />}
+                <button type="button" className="sh-ch__who" {...memberHandlers(value.openMember, { userId: x.userId, nick: x.nick, avatar: x.avatar })}>
+                  <Avatar nick={x.nick} src={x.avatar} size={22} />
+                  <span style={{ color: colorOf(x.userId) }}>{x.nick}</span>
+                  {x.muted && <MicOff size={13} aria-label="Микрофон выключен" />}
+                </button>
               </li>
             ))}
           </ul>
@@ -355,19 +386,43 @@ export function ServerApp(props: Props) {
                 <h3 className="sh-members__title">{g.title} — {g.list.length}</h3>
                 <ul>
                   {g.list.map((m) => (
-                    <li key={m.id} className="sh-member" data-offline={m.online ? undefined : ''}>
-                      <span className="sh-member__ava">
-                        <Avatar nick={m.nick} src={m.avatar} size={32} />
-                        <i className={`sh-dot ${m.online ? 'sh-dot--on' : ''}`} aria-hidden="true" />
-                      </span>
-                      <span className="sh-member__nick" style={{ color: colorOf(m.id) }}>{m.nick}</span>
-                      {m.timeoutUntil && <span className="sh-tag" title="Тайм-аут">тайм-аут</span>}
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        className="sh-member"
+                        data-offline={m.online ? undefined : ''}
+                        aria-expanded={pop?.userId === m.id && pop.kind === 'card'}
+                        title={m.nick}
+                        {...memberHandlers(value.openMember, { userId: m.id, nick: m.nick, avatar: m.avatar })}
+                      >
+                        <span className="sh-member__ava">
+                          <Avatar nick={m.nick} src={m.avatar} size={32} />
+                          <i className={`sh-dot ${m.online ? 'sh-dot--on' : ''}`} aria-hidden="true" />
+                        </span>
+                        <span className="sh-member__nick" style={{ color: colorOf(m.id) }}>{m.nick}</span>
+                        {m.id === server.ownerId && <Crown size={14} className="sh-member__crown" aria-label="Владелец" />}
+                        {m.timeoutUntil && <Timer size={14} className="sh-member__to" aria-label="Тайм-аут" />}
+                      </button>
                     </li>
                   ))}
                 </ul>
               </section>
             ))}
           </aside>
+        )}
+        {pop && (
+          <MemberPop
+            key={`${pop.userId}:${pop.kind}`}
+            pop={pop}
+            me={me}
+            serverId={server.id}
+            ownerId={server.ownerId}
+            roles={roles}
+            members={members}
+            canMention={canMention}
+            onClose={closePop}
+            onOpen={setPop}
+          />
         )}
       </div>
     </Ctx.Provider>

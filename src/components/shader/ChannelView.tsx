@@ -8,7 +8,7 @@ import { chatParser, mentions } from '@/lib/chat';
 import { has, MSG_MAX, P } from '@/lib/shader/perms';
 import type { ShMessage } from '@/lib/shader/server';
 import { BatMark } from './Bat';
-import { ChannelHeader, useServer } from './ServerApp';
+import { ChannelHeader, memberHandlers, useServer } from './ServerApp';
 
 type Mode = { kind: 'reply' | 'edit'; msg: ShMessage } | null;
 
@@ -41,6 +41,22 @@ export function ChannelView({ channelId, initial, hasOlder: olderAtStart }: { ch
   const [below, setBelow] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // «Упомянуть» из карточки участника: дописываем @ник в поле сообщения.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const nick = String((e as CustomEvent<string>).detail ?? '');
+      if (!nick) return;
+      setDraft((d) => `${d}${d && !/\s$/.test(d) ? ' ' : ''}@${nick} `);
+      requestAnimationFrame(() => {
+        const el = input.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      });
+    };
+    window.addEventListener('sh:mention', on);
+    return () => window.removeEventListener('sh:mention', on);
+  }, []);
   const stick = useRef(true);
   const prepend = useRef<number | null>(null);
   const readTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -207,7 +223,9 @@ export function ChannelView({ channelId, initial, hasOlder: olderAtStart }: { ch
                     {grouped ? (
                       <time className="sh-msg__mini" dateTime={m.createdAt}>{timeFmt.format(new Date(m.createdAt))}</time>
                     ) : m.userId ? (
-                      <Avatar nick={m.nick} src={m.avatar} size={40} />
+                      <button type="button" className="sh-msg__avabtn" aria-label={`Профиль: ${m.nick}`} {...memberHandlers(s.openMember, { userId: m.userId, nick: m.nick, avatar: m.avatar })}>
+                        <Avatar nick={m.nick} src={m.avatar} size={40} />
+                      </button>
                     ) : (
                       <span className="sh-msg__sys"><BatMark size={30} /></span>
                     )}
@@ -215,7 +233,11 @@ export function ChannelView({ channelId, initial, hasOlder: olderAtStart }: { ch
                   <div className="sh-msg__main">
                     {!grouped && (
                       <div className="sh-msg__head">
-                        <b className="sh-msg__nick" style={{ color: s.colorOf(m.userId) }}>{m.nick}</b>
+                        {m.userId ? (
+                          <button type="button" className="sh-msg__nick" style={{ color: s.colorOf(m.userId) }} {...memberHandlers(s.openMember, { userId: m.userId, nick: m.nick, avatar: m.avatar })}>{m.nick}</button>
+                        ) : (
+                          <b className="sh-msg__nick">{m.nick}</b>
+                        )}
                         {!m.userId && <span className="sh-tag">система</span>}
                         <time dateTime={m.createdAt}>{dayLabel(m.createdAt) === 'Сегодня' ? '' : `${dayLabel(m.createdAt)}, `}{timeFmt.format(new Date(m.createdAt))}</time>
                       </div>

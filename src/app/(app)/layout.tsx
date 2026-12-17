@@ -41,7 +41,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   };
   return (
     <InAppProvider value={views}>
-      <div className="sh">
+      {/* В приложении SHADER для Windows своя панель с логотипом — второй логотип в шапке сайта не нужен. */}
+      <div className="sh" data-app={views ? 'desktop' : undefined}>
         <header className="sh-top">
           <AppLink href="/shader" className="sh-brand" aria-label="SHADER — главная">
             <BatMark size={34} />

@@ -17,7 +17,8 @@ export default async function AppsPage() {
   const mode = appMode((await headers()).get('user-agent') ?? '', (await cookies()).get(PHONE_COOKIE)?.value);
   const admin = !!me && can(me.staffLevel, 'settings');
   const [apps, launcherUrl] = await Promise.all([getApps(admin), getLauncherUrl()]);
-  const shown = apps.filter((a) => a.enabled);
+  // В приложении SHADER для Windows «SHADER Desktop — скоро» не показываем: вы уже в нём.
+  const shown = apps.filter((a) => a.enabled && !(mode === 'desktop' && a.slug === 'shader-desktop' && !admin));
   return (
     <div className="sh-page">
       <header className="sh-page__head">

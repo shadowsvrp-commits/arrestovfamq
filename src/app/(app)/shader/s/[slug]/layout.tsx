@@ -39,7 +39,7 @@ export default async function ServerLayout({ children, params }: { children: Rea
     db()<{ id: number }[]>`select coalesce(max(id), 0)::bigint as id from sh_messages`,
   ]);
   const channels = visibleChannels(ctx).map((c) => ({ ...c }));
-  const settings = has(ctx.base, P.MANAGE_ROLES) || has(ctx.base, P.MANAGE_CHANNELS) || has(ctx.base, P.MANAGE_SERVER) || has(ctx.base, P.BAN) || has(ctx.base, P.MODERATE);
+  const settings = has(ctx.base, P.MANAGE_ROLES) || has(ctx.base, P.MANAGE_CHANNELS) || has(ctx.base, P.MANAGE_SERVER) || has(ctx.base, P.BAN) || has(ctx.base, P.MODERATE) || has(ctx.base, P.KICK);
   return (
     <ServerApp
       server={{ id: ctx.server.id, slug: ctx.server.slug, name: ctx.server.name, about: ctx.server.about, ownerId: ctx.server.ownerId }}

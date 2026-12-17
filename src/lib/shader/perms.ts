@@ -11,6 +11,7 @@ export const P = {
   BAN: 256,
   MANAGE_SERVER: 512,
   ADMIN: 1024,
+  KICK: 2048,
 } as const;
 export type PermKey = keyof typeof P;
 
@@ -27,6 +28,7 @@ export const PERM_INFO: { key: PermKey; title: string; hint: string; group: 'О�
   { key: 'SPEAK', title: 'Говорить', hint: 'Включать микрофон в голосовом канале', group: 'Голос' },
   { key: 'MANAGE_CHANNELS', title: 'Управлять каналами', hint: 'Создавать, переименовывать, удалять каналы и менять их права', group: 'Управление' },
   { key: 'MANAGE_ROLES', title: 'Управлять ролями', hint: 'Создавать роли ниже своей и выдавать их', group: 'Управление' },
+  { key: 'KICK', title: 'Выгонять', hint: 'Убирать с сервера; человек может вернуться', group: 'Управление' },
   { key: 'MODERATE', title: 'Тайм-аут', hint: 'Временно запрещать писать и говорить', group: 'Управление' },
   { key: 'BAN', title: 'Банить', hint: 'Убирать с сервера без возврата', group: 'Управление' },
   { key: 'MANAGE_SERVER', title: 'Управлять сервером', hint: 'Название и описание сервера', group: 'Управление' },

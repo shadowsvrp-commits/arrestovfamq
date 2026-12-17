@@ -144,7 +144,9 @@ export async function shSetMemberRole(serverId: unknown, userId: unknown, roleId
   return { ok: true };
 }
 
-const TIMEOUTS: Record<string, number> = { '5m': 300, '1h': 3600, '1d': 86400, '1w': 604800 };
+/** Сроки тайм-аута — как в Discord. */
+const TIMEOUTS: Record<string, number> = { '60s': 60, '5m': 300, '10m': 600, '1h': 3600, '1d': 86400, '1w': 604800 };
+const SPAN_TEXT: Record<string, string> = { '60s': '60 секунд', '5m': '5 минут', '10m': '10 минут', '1h': '1 час', '1d': '1 день', '1w': '1 неделю' };
 
 export async function shTimeout(serverId: unknown, userId: unknown, span: string): Promise<Done> {
   const a = await actor(serverId, P.MODERATE);
@@ -157,7 +159,24 @@ export async function shTimeout(serverId: unknown, userId: unknown, span: string
     update sh_members set timeout_until = ${sec ? new Date(Date.now() + sec * 1000) : null}
     where server_id = ${a.ctx.server.id} and user_id = ${t.id}`;
   if (sec) await db()`delete from sh_voice where user_id = ${t.id}`;
-  await serverLog(a.ctx, sec ? `${a.me.nick} выдал тайм-аут ${t.nick} (${span})` : `${a.me.nick} снял тайм-аут с ${t.nick}`);
+  await serverLog(a.ctx, sec ? `${a.me.nick} выдал тайм-аут ${t.nick} на ${SPAN_TEXT[span]}` : `${a.me.nick} снял тайм-аут с ${t.nick}`);
+  refresh(a.ctx);
+  return { ok: true };
+}
+
+/** Выгнать: убрать с сервера без бана (вернуться можно). Право «Выгонять» или «Банить». */
+export async function shKick(serverId: unknown, userId: unknown): Promise<Done> {
+  const a = await actor(serverId, 0);
+  if (isDone(a)) return a;
+  if (!has(a.ctx.base, P.KICK) && !has(a.ctx.base, P.BAN)) return fail('Недостаточно прав');
+  const t = await target(a, userId);
+  if (!t || t.id === a.me.id) return fail('Не найдено');
+  if (t.id === a.ctx.server.ownerId || (!a.ctx.isOwner && memberTop(a.ctx, t.roleIds, t.id) >= a.ctx.top)) return fail('Его роль не ниже вашей');
+  await db().begin(async (tx) => {
+    await tx`delete from sh_members where server_id = ${a.ctx.server.id} and user_id = ${t.id}`;
+    await tx`delete from sh_voice v using sh_channels c where c.id = v.channel_id and c.server_id = ${a.ctx.server.id} and v.user_id = ${t.id}`;
+  });
+  await serverLog(a.ctx, `${a.me.nick} выгнал ${t.nick} с сервера`);
   refresh(a.ctx);
   return { ok: true };
 }

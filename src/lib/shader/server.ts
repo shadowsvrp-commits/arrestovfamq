@@ -41,6 +41,9 @@ export type ShMember = {
   roleIds: number[];
   online: boolean;
   timeoutUntil: string | null;
+  /** На сервере с … и в SHADER с … (ISO). */
+  joinedAt: string;
+  since: string;
 };
 
 /** Новые участники попадают на серверы с автовходом (кроме забаненных там). Только роль @everyone. */
@@ -149,8 +152,8 @@ export function memberTop(ctx: ShCtx, roleIds: number[], userId: number): number
 }
 
 export async function getMembers(serverId: number): Promise<ShMember[]> {
-  const rows = await db()<{ id: number; nick: string; avatar_path: string | null; role_ids: number[] | null; online: boolean; timeout_until: Date | null }[]>`
-    select u.id, u.nick, u.avatar_path,
+  const rows = await db()<{ id: number; nick: string; avatar_path: string | null; role_ids: number[] | null; online: boolean; timeout_until: Date | null; joined_at: Date; created_at: Date }[]>`
+    select u.id, u.nick, u.avatar_path, m.joined_at, u.created_at,
       (select array_agg(mr.role_id) from sh_member_roles mr where mr.server_id = m.server_id and mr.user_id = m.user_id) as role_ids,
       exists (select 1 from sessions s where s.user_id = u.id and s.expires_at > now() and s.last_seen_at > now() - interval '10 minutes') as online,
       m.timeout_until
@@ -161,6 +164,8 @@ export async function getMembers(serverId: number): Promise<ShMember[]> {
     id: r.id, nick: r.nick, avatar: r.avatar_path ? imageUrl(r.avatar_path) : null,
     roleIds: (r.role_ids ?? []).map(Number), online: r.online,
     timeoutUntil: r.timeout_until && r.timeout_until > new Date() ? r.timeout_until.toISOString() : null,
+    joinedAt: r.joined_at.toISOString(),
+    since: r.created_at.toISOString(),
   }));
 }
 
