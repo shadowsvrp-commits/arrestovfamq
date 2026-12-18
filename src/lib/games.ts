@@ -13,7 +13,7 @@ export type GameInfo = { id: string; name: string; tagline: string; about: strin
 export const GAMES: readonly GameInfo[] = [
   {
     id: 'phantom-cards',
-    name: 'PHANTOM CARDS',
+    name: 'Phantoms Elite Master',
     tagline: 'Закрытый тест · для администрации SHADER',
     about: 'Коллекционная карточная RPG с тактическими боями. Вход — аккаунтом SHADER из лаунчера.',
     // Пока игра в закрытом тесте: скачать и играть могут администраторы с уровня Deputy Head Admin (5).

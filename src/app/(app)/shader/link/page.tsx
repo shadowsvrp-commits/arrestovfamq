@@ -8,14 +8,14 @@ import { requireMember } from '@/lib/guard';
 
 export const metadata: Metadata = { title: 'Подключить игру' };
 
-/** Вход в Галактику PHANTOM CARDS: игрок вводит код, который показывает игра. Здесь же — где игра уже подключена. */
+/** Вход в Галактику Phantoms Elite Master: игрок вводит код, который показывает игра. Здесь же — где игра уже подключена. */
 export default async function GameLinkPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const me = await requireMember('/shader/link');
   const [{ code }, devices] = await Promise.all([searchParams, gameDevices(me.id)]);
   return (
     <div className="sh-page">
       <header className="sh-page__head">
-        <p className="sh-kicker">PHANTOM CARDS · Галактика</p>
+        <p className="sh-kicker">Phantoms Elite Master · Галактика</p>
         <h1 className="sh-h1">Подключить игру</h1>
         <p className="sh-muted">
           В игре откройте «Галактику» — она покажет код из восьми знаков. Введите его здесь, и игра войдёт под аккаунтом {me.nick}. Пароль в игру вводить не нужно.

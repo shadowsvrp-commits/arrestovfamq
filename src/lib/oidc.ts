@@ -85,7 +85,7 @@ export const ANDROID_BUILD = {
 } as const;
 
 /**
- * Кто выкладывает выпуски PHANTOM CARDS в магазин SHADER: только release.yml из ветки main
+ * Кто выкладывает выпуски Phantoms Elite Master в магазин SHADER: только release.yml из ветки main
  * закрытого репозитория игры, на серверах GitHub.
  */
 export const GAME_BUILD = {

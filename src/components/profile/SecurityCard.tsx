@@ -41,8 +41,8 @@ const EVENT: Record<EventKind, { label: string; warn?: boolean }> = {
   mfa_off: { label: 'Выключена двухэтапная проверка', warn: true },
   session_revoked: { label: 'Завершён сеанс' },
   sessions_revoked: { label: 'Завершены все другие сеансы' },
-  game_linked: { label: 'Игре PHANTOM CARDS дан доступ к Галактике', warn: true },
-  game_revoked: { label: 'Отозван доступ игры PHANTOM CARDS' },
+  game_linked: { label: 'Игре Phantoms Elite Master дан доступ к Галактике', warn: true },
+  game_revoked: { label: 'Отозван доступ игры Phantoms Elite Master' },
 };
 
 const isPhone = (device: string) => /iPhone|iPad|Android/.test(device);

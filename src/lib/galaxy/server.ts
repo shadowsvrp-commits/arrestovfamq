@@ -46,14 +46,14 @@ export class GxError extends Error {
   }
 }
 
-/** «PHANTOM CARDS · Windows» — что игра прислала о себе, без лишних знаков. */
+/** «Phantoms Elite Master · Windows» — что игра прислала о себе, без лишних знаков. */
 export function cleanDevice(raw: unknown): string {
   const s = String(raw ?? '')
     .replace(/[^\p{L}\p{N} ·.,()_-]/gu, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 60);
-  return s || 'PHANTOM CARDS';
+  return s || 'Phantoms Elite Master';
 }
 
 /** Код из поля ввода: регистр и дефисы не важны. */
