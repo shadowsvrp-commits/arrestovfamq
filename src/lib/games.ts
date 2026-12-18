@@ -8,15 +8,18 @@ import { db } from './db';
 // ───────── Каталог ─────────
 // Игры магазина в лаунчере SHADER. Кто может скачать и запустить игру, решает сайт по аккаунту SHADER.
 
-export type GameInfo = { id: string; name: string; tagline: string; about: string; testerLevel: number; exe: string; uninstaller: string };
+/** stage: open — играть может любой аккаунт SHADER; test — закрытый тест с уровня админки testerLevel. */
+export type GameInfo = { id: string; name: string; tagline: string; about: string; stage: 'open' | 'test'; testerLevel: number; exe: string; uninstaller: string };
 
 export const GAMES: readonly GameInfo[] = [
   {
     id: 'phantom-cards',
     name: 'Phantoms Elite Master',
-    tagline: 'Закрытый тест · для администрации SHADER',
+    tagline: 'Открытый доступ · для всех аккаунтов SHADER',
     about: 'Коллекционная карточная RPG с тактическими боями. Вход — аккаунтом SHADER из лаунчера.',
-    // Пока игра в закрытом тесте: скачать и играть могут администраторы с уровня Deputy Head Admin (5).
+    // Открытый выпуск: скачать и играть может любой аккаунт SHADER (заблокированные не входят вовсе).
+    // Вернуть закрытый тест — stage: 'test', тогда доступ с уровня testerLevel.
+    stage: 'open',
     testerLevel: 5,
     exe: 'PhantomCards.exe',
     uninstaller: 'Uninstall PhantomCards.exe',
@@ -25,12 +28,22 @@ export const GAMES: readonly GameInfo[] = [
 
 export const gameById = (id: string) => GAMES.find((g) => g.id === id) ?? null;
 
+/**
+ * 'test' — этому аккаунту можно ставить игру и играть, 'none' — нельзя.
+ * Слово 'test' осталось со времён закрытого теста: так «можно играть» понимают лаунчер (≤1.5) и игра (≤1.3).
+ */
 export type Access = 'test' | 'none';
 
-/** Доступ к игре: закрытый тест — уровень админки не ниже testerLevel. */
+/** Доступ к игре: в открытом выпуске — любой вошедший аккаунт, в закрытом тесте — уровень админки не ниже testerLevel. */
 export function accessTo(game: GameInfo, user: { staffLevel: number } | null): Access {
-  return user && user.staffLevel >= game.testerLevel ? 'test' : 'none';
+  if (!user) return 'none';
+  if (game.stage === 'open') return 'test';
+  return user.staffLevel >= game.testerLevel ? 'test' : 'none';
 }
+
+/** Почему нельзя скачать или запустить (для ответа API). */
+export const noAccessText = (game: GameInfo) =>
+  game.stage === 'open' ? 'Войдите в SHADER, чтобы играть' : 'Игра в закрытом тесте: доступ у администрации SHADER';
 
 // ───────── Манифест выпуска ─────────
 // Тот же договор, что проверяет лаунчер (shader-manifest.json из сборки игры).

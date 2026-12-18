@@ -1,4 +1,4 @@
-import { accessTo, downloadUrls, gameById, isVersion, liveRelease } from '@/lib/games';
+import { accessTo, noAccessText, downloadUrls, gameById, isVersion, liveRelease } from '@/lib/games';
 import { memberOrNull } from '@/lib/guard';
 
 export const runtime = 'nodejs';
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!game) return fail('Нет такой игры', 404);
   const me = await memberOrNull();
   if (!me) return fail('Войдите в SHADER', 401);
-  if (accessTo(game, me) === 'none') return fail('Игра в закрытом тесте: доступ у администрации SHADER', 403);
+  if (accessTo(game, me) === 'none') return fail(noAccessText(game), 403);
   const url = new URL(req.url);
   const v = url.searchParams.get('v');
   if (v !== null && !isVersion(v)) return fail('Неверная версия', 400);

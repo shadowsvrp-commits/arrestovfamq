@@ -5,7 +5,7 @@ import { accessTo, gameById } from '@/lib/games';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Кто вошёл и есть ли у него доступ к игре (закрытый тест — администрация SHADER 5+). */
+/** Кто вошёл и есть ли у него доступ к игре (в открытом выпуске — у любого аккаунта SHADER). */
 export const GET = route(async (req) => {
   const u = await gameUser(req);
   const access = accessTo(gameById('phantom-cards')!, u);
